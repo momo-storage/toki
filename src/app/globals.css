@@ -1,0 +1,32 @@
+@import "tailwindcss";
+
+/*
+ * 디자인 토큰
+ * - 명도 대비는 WCAG 2.x 기준으로 확인한 값이다.
+ * - primary: 아이콘·포커스 링·큰 텍스트 등 장식/UI 요소용 (흰 글자 3.46:1)
+ * - primary-strong: 흰 글자가 올라가는 버튼, 일반 크기 링크 텍스트용 (흰 글자 4.99:1, background 위 4.67:1)
+ * - accent: 장식 전용, 텍스트 색으로 사용하지 않는다 (background 위 1.68:1)
+ * - muted: 보조 텍스트 (background 위 5.57:1, sidebar 위 4.90:1)
+ * - border: 장식용 구분선 (의미 있는 UI 경계에는 단독 사용하지 않는다)
+ */
+@theme {
+  --color-background: #faf7f2;
+  --color-sidebar: #f0e8dd;
+  --color-primary: #d9694c;
+  --color-primary-strong: #b84f35;
+  --color-accent: #f4b56b;
+  --color-foreground: #302b28;
+  --color-muted: #6b625c;
+  --color-border: #e3d8ca;
+
+  --font-sans:
+    "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
+    sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
+  }
+}
