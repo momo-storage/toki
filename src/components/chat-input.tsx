@@ -7,6 +7,7 @@ import {
   type RefObject,
 } from "react";
 import { ArrowUp, Square } from "lucide-react";
+import { MAX_MESSAGE_LENGTH } from "@/lib/chat-limits";
 
 // textarea 최대 높이(px). 초과하면 내부 스크롤된다. max-h-48(12rem)과 같은 값이다.
 const MAX_TEXTAREA_HEIGHT = 192;
@@ -24,6 +25,8 @@ type ChatInputProps = {
   /** AI 응답 대기·생성 중이면 전송 대신 중지 버튼을 표시한다. */
   isResponding: boolean;
   onStop: () => void;
+  /** 대화 길이 제한 등으로 새 메시지를 보낼 수 없는 경우 */
+  submitDisabled?: boolean;
 };
 
 export function ChatInput({
@@ -33,11 +36,12 @@ export function ChatInput({
   textareaRef,
   isResponding,
   onStop,
+  submitDisabled = false,
 }: ChatInputProps) {
   const textareaId = useId();
   const message = value.trim();
   // 응답 중에도 입력은 가능하지만 전송은 응답이 끝난 뒤에만 할 수 있다.
-  const canSubmit = message.length > 0 && !isResponding;
+  const canSubmit = message.length > 0 && !isResponding && !submitDisabled;
 
   // 입력 내용(추천 질문 반영 포함)에 맞춰 높이를 조절한다.
   useLayoutEffect(() => {
@@ -81,6 +85,7 @@ export function ChatInput({
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={handleKeyDown}
           rows={1}
+          maxLength={MAX_MESSAGE_LENGTH}
           placeholder="무엇이든 물어보세요."
           className="max-h-48 min-h-10 flex-1 resize-none overflow-y-auto bg-transparent py-2 leading-6 text-foreground placeholder:text-muted focus-visible:outline-none"
         />
@@ -100,7 +105,8 @@ export function ChatInput({
         </button>
       </div>
       <p className="mt-2 text-center text-xs text-balance break-keep text-muted">
-        toki.의 답변은 정확하지 않을 수 있어요. 중요한 정보는 꼭 확인해 주세요.
+        AI는 실수할 수 있습니다. 중요한 정보는 확인하고, 개인정보 및 민감정보는
+        입력하지 마세요.
       </p>
     </form>
   );

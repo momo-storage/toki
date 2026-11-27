@@ -1,5 +1,6 @@
 import { isValidElement, type ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
+import remarkCjkFriendly from "remark-cjk-friendly";
 import remarkGfm from "remark-gfm";
 import { CopyButton } from "@/components/copy-button";
 
@@ -88,10 +89,14 @@ const components: Components = {
 // AI 응답 마크다운 렌더링
 // rehype-raw를 사용하지 않으므로 raw HTML은 렌더링되지 않는다.
 // 링크의 javascript: 등 위험한 URL은 react-markdown 기본 urlTransform이 제거한다.
+// remark-cjk-friendly: "**강조.**입니다"처럼 강조 기호 뒤에 한글이 붙는 경우도 강조로 인식한다.
 export function Markdown({ content }: { content: string }) {
   return (
     <div className="leading-7 wrap-anywhere [&>:first-child]:mt-0 [&>:last-child]:mb-0">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm, remarkCjkFriendly]}
+        components={components}
+      >
         {content}
       </ReactMarkdown>
     </div>

@@ -1,15 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useChat } from "@ai-sdk/react";
+import {
+  APICallError,
+  DefaultChatTransport,
+  type ChatStatus,
+  type UIMessage,
+} from "ai";
 import { BookOpen, Code, Lightbulb, Mail, type LucideIcon } from "lucide-react";
 import { ChatInput } from "@/components/chat-input";
 import { Logo } from "@/components/logo";
 import { MessageList } from "@/components/message-list";
-import {
-  useMockChat,
-  type ChatMessage,
-  type ChatStatus,
-} from "@/lib/mock-chat";
+import { MAX_MESSAGES } from "@/lib/chat-limits";
+
+// 서버 Route Handler(/api/chat)로 요청한다. API Key는 서버에서만 사용한다.
+const chatTransport = new DefaultChatTransport({ api: "/api/chat" });
 
 const SUGGESTIONS: { icon: LucideIcon; text: string }[] = [
   { icon: Lightbulb, text: "새로운 아이디어를 제안해 줘" },
@@ -19,12 +25,46 @@ const SUGGESTIONS: { icon: LucideIcon; text: string }[] = [
 ];
 
 // 스크린 리더용 응답 상태 안내 문구. 스트리밍 텍스트 자체는 낭독하지 않는다.
-function getStatusMessage(status: ChatStatus, lastMessage?: ChatMessage) {
+function getStatusMessage(
+  status: ChatStatus,
+  stoppedMessageIds: ReadonlySet<string>,
+  lastMessage?: UIMessage,
+) {
   if (status === "submitted" || status === "streaming")
     return "답변을 생성하고 있어요.";
   if (status === "error") return "오류가 발생했어요. 다시 시도해 주세요.";
-  if (lastMessage?.role !== "assistant") return "";
-  return lastMessage.stopped ? "응답을 중지했어요." : "답변이 완료되었어요.";
+  if (!lastMessage) return "";
+  // 응답 시작 전 중지(마지막이 사용자 메시지) 또는 생성 중 중지
+  if (lastMessage.role === "user" || stoppedMessageIds.has(lastMessage.id))
+    return "응답을 중지했어요.";
+  return "답변이 완료되었어요.";
+}
+
+// 사용자에게 표시할 오류 문구
+// - 서버가 요청을 거절한 경우(HTTP 400/500): 응답 본문의 { error } 문구
+// - 스트리밍 중 오류: 서버 onError가 만든 안내 문구 (error.message)
+// - 네트워크 오류: fetch 실패
+function getErrorMessage(error: Error) {
+  if (APICallError.isInstance(error) && error.responseBody) {
+    try {
+      const body: unknown = JSON.parse(error.responseBody);
+      if (
+        typeof body === "object" &&
+        body !== null &&
+        "error" in body &&
+        typeof body.error === "string"
+      ) {
+        return body.error;
+      }
+    } catch {
+      // JSON이 아닌 응답은 아래 기본 문구를 사용한다.
+    }
+    return "응답을 생성하지 못했어요. 다시 시도해 주세요.";
+  }
+  if (error instanceof TypeError) {
+    return "네트워크 연결을 확인하고 다시 시도해 주세요.";
+  }
+  return error.message || "응답을 생성하지 못했어요. 다시 시도해 주세요.";
 }
 
 // 채팅 화면: 입력값과 채팅 상태를 관리하고,
@@ -32,10 +72,19 @@ function getStatusMessage(status: ChatStatus, lastMessage?: ChatMessage) {
 export function ChatView() {
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  // Phase 5에서 useMockChat을 실제 AI 연동(useChat)으로 교체한다.
-  const { messages, status, error, sendMessage, stop, regenerate } =
-    useMockChat();
+  const [stoppedMessageIds, setStoppedMessageIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
+  const { messages, status, error, sendMessage, stop, regenerate } = useChat({
+    transport: chatTransport,
+    // 사용자가 생성 중에 중지한 응답을 기록해 "응답을 중지했어요."를 표시한다.
+    onFinish: ({ message, isAbort }) => {
+      if (isAbort) setStoppedMessageIds((ids) => new Set(ids).add(message.id));
+    },
+  });
   const isResponding = status === "submitted" || status === "streaming";
+  // 무료 사용량 보호: 대화가 최대 메시지 수에 도달하면 새 메시지 전송을 막고 새 채팅을 안내한다.
+  const isLimitReached = messages.length >= MAX_MESSAGES;
 
   const handleSelectSuggestion = (text: string) => {
     setInput(text);
@@ -45,8 +94,13 @@ export function ChatView() {
 
   // ChatInput이 공백을 제거한 메시지를 전달한다.
   const handleSubmit = (message: string) => {
-    sendMessage(message);
+    if (isLimitReached) return;
+    void sendMessage({ text: message });
     setInput("");
+  };
+
+  const handleRegenerate = () => {
+    void regenerate();
   };
 
   return (
@@ -55,8 +109,9 @@ export function ChatView() {
         <MessageList
           messages={messages}
           status={status}
-          error={error}
-          onRegenerate={regenerate}
+          errorMessage={error ? getErrorMessage(error) : null}
+          stoppedMessageIds={stoppedMessageIds}
+          onRegenerate={handleRegenerate}
         />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
@@ -98,17 +153,23 @@ export function ChatView() {
       )}
 
       <p role="status" className="sr-only">
-        {getStatusMessage(status, messages.at(-1))}
+        {getStatusMessage(status, stoppedMessageIds, messages.at(-1))}
       </p>
 
       <div className="mx-auto w-full max-w-chat shrink-0 px-4 pb-4">
+        {isLimitReached && (
+          <p className="mb-2 text-center text-sm text-balance break-keep text-muted">
+            대화가 최대 길이에 도달했어요. 새 채팅을 시작해 주세요.
+          </p>
+        )}
         <ChatInput
           value={input}
           onChange={setInput}
           onSubmit={handleSubmit}
           textareaRef={textareaRef}
           isResponding={isResponding}
-          onStop={stop}
+          onStop={() => void stop()}
+          submitDisabled={isLimitReached}
         />
       </div>
     </div>

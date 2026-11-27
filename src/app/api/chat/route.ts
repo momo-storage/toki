@@ -10,6 +10,7 @@ import {
   type UIMessage,
 } from "ai";
 import { z } from "zod";
+import { MAX_MESSAGE_LENGTH, MAX_MESSAGES } from "@/lib/chat-limits";
 
 // 스트리밍 응답 최대 실행 시간(초). Vercel 배포 시 함수 실행 제한으로 적용된다.
 export const maxDuration = 30;
@@ -17,9 +18,7 @@ export const maxDuration = 30;
 // 무료 등급에서 사용 가능한 정식(Stable) 경량 모델
 const MODEL_ID = "gemini-3.5-flash-lite";
 
-// 무료 사용량 보호를 위한 요청·응답 제한
-const MAX_MESSAGES = 40;
-const MAX_MESSAGE_LENGTH = 4000;
+// 무료 사용량 보호를 위한 응답 제한 (요청 제한은 @/lib/chat-limits)
 const MAX_OUTPUT_TOKENS = 2048;
 
 const INSTRUCTIONS = `당신은 친근하고 정확한 AI 어시스턴트 "toki."입니다.
