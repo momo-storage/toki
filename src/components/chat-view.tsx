@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import {
   APICallError,
@@ -10,6 +10,7 @@ import {
 } from "ai";
 import { BookOpen, Code, Lightbulb, Mail, type LucideIcon } from "lucide-react";
 import { ChatInput } from "@/components/chat-input";
+import { useConversations } from "@/components/conversation-provider";
 import { Logo } from "@/components/logo";
 import { MessageList } from "@/components/message-list";
 import { MAX_MESSAGES } from "@/lib/chat-limits";
@@ -34,9 +35,10 @@ function getStatusMessage(
     return "답변을 생성하고 있어요.";
   if (status === "error") return "오류가 발생했어요. 다시 시도해 주세요.";
   if (!lastMessage) return "";
-  // 응답 시작 전 중지(마지막이 사용자 메시지) 또는 생성 중 중지
-  if (lastMessage.role === "user" || stoppedMessageIds.has(lastMessage.id))
-    return "응답을 중지했어요.";
+  // 생성 중 중지 또는 응답 시작 전 중지
+  if (stoppedMessageIds.has(lastMessage.id)) return "응답을 중지했어요.";
+  // 저장된 대화를 복원했을 때 응답이 없는 상태(이전 오류·중단)는 안내하지 않는다.
+  if (lastMessage.role === "user") return "";
   return "답변이 완료되었어요.";
 }
 
@@ -69,20 +71,89 @@ function getErrorMessage(error: Error) {
 
 // 채팅 화면: 입력값과 채팅 상태를 관리하고,
 // 메시지가 없으면 Welcome 영역을, 있으면 메시지 목록을 표시한다.
+// 대화 전환·새 채팅 시 AppShell이 key를 바꿔 다시 마운트하므로, 한 번 마운트된 화면은 하나의 대화만 다룬다.
 export function ChatView() {
+  const { currentConversation, saveConversation, storageError, isLoaded } =
+    useConversations();
+  // 마운트 시점의 대화로 초기화한다. (새 채팅은 첫 메시지 전송 시 저장)
+  const [initialConversation] = useState(currentConversation);
   const [input, setInput] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [stoppedMessageIds, setStoppedMessageIds] = useState<
     ReadonlySet<string>
-  >(() => new Set());
-  const { messages, status, error, sendMessage, stop, regenerate } = useChat({
+  >(() => new Set(initialConversation?.stoppedMessageIds));
+  const chat = useChat({
+    // 저장된 대화는 기존 id를 사용하고, 새 채팅은 useChat이 생성한 id를 대화 id로 사용한다.
+    // chat.id는 처음 읽을 때 생성되므로(무작위 값) 렌더링 중이 아닌 effect 안에서만 읽는다. (프리렌더링 안정성)
+    id: initialConversation?.id,
+    messages: initialConversation?.messages,
     transport: chatTransport,
-    // 사용자가 생성 중에 중지한 응답을 기록해 "응답을 중지했어요."를 표시한다.
-    onFinish: ({ message, isAbort }) => {
-      if (isAbort) setStoppedMessageIds((ids) => new Set(ids).add(message.id));
+    // 사용자가 중지한 응답을 기록해 "응답을 중지했어요."를 표시한다.
+    // 응답이 시작되기 전에 중지하면 응답 메시지가 없으므로 마지막 사용자 메시지에 기록한다.
+    onFinish: ({ message, messages: finishedMessages, isAbort }) => {
+      if (!isAbort) return;
+      const targetId = finishedMessages.some((m) => m.id === message.id)
+        ? message.id
+        : finishedMessages.at(-1)?.id;
+      if (targetId) setStoppedMessageIds((ids) => new Set(ids).add(targetId));
     },
   });
+  const { messages, status, error, sendMessage, stop, regenerate } = chat;
   const isResponding = status === "submitted" || status === "streaming";
+
+  // 저장 정책: 스트리밍 중에는 저장하지 않고 상태가 바뀌는 시점에만 저장한다.
+  // - 전송 직후(submitted): 사용자 메시지·제목 저장
+  // - 완료·중지(ready), 오류(error): 응답 결과 저장 (오류 상태 자체는 저장하지 않음)
+  // 저장 내용이 같으면 다시 저장하지 않아, 대화를 열기만 해도 수정일이 바뀌지 않는다.
+  const lastSavedRef = useRef(
+    JSON.stringify([
+      initialConversation?.messages ?? [],
+      initialConversation?.stoppedMessageIds ?? [],
+    ]),
+  );
+  // 다른 대화로 전환되는 순간(unmount) 진행 중이던 응답을 정리하기 위한 최신 상태
+  const latestRef = useRef({ id: "", messages, status, stoppedMessageIds });
+
+  useEffect(() => {
+    const conversationId = chat.id;
+    latestRef.current = {
+      id: conversationId,
+      messages,
+      status,
+      stoppedMessageIds,
+    };
+    if (status === "streaming" || messages.length === 0) return;
+    const stoppedIds = [...stoppedMessageIds];
+    const snapshot = JSON.stringify([messages, stoppedIds]);
+    if (snapshot === lastSavedRef.current) return;
+    lastSavedRef.current = snapshot;
+    saveConversation({
+      id: conversationId,
+      messages,
+      stoppedMessageIds: stoppedIds,
+      activate: true,
+    });
+  }, [chat, messages, status, stoppedMessageIds, saveConversation]);
+
+  // 응답 생성 중 새 채팅·다른 대화로 전환하면 useChat이 요청을 중단한다.
+  // 이때 생성된 부분 응답을 "중지된 응답"으로 저장한다. (삭제된 대화는 저장되지 않음)
+  useEffect(
+    () => () => {
+      const latest = latestRef.current;
+      if (latest.status !== "submitted" && latest.status !== "streaming")
+        return;
+      const lastMessage = latest.messages.at(-1);
+      if (!lastMessage) return;
+      saveConversation({
+        id: latest.id,
+        messages: latest.messages,
+        stoppedMessageIds: [...latest.stoppedMessageIds, lastMessage.id],
+        activate: false,
+      });
+    },
+    [saveConversation],
+  );
+
   // 무료 사용량 보호: 대화가 최대 메시지 수에 도달하면 새 메시지 전송을 막고 새 채팅을 안내한다.
   const isLimitReached = messages.length >= MAX_MESSAGES;
 
@@ -113,6 +184,10 @@ export function ChatView() {
           stoppedMessageIds={stoppedMessageIds}
           onRegenerate={handleRegenerate}
         />
+      ) : !isLoaded ? (
+        // 저장된 대화를 불러오기 전에는 Welcome을 표시하지 않는다.
+        // (새로고침 시 이전 대화가 열리기 전에 Welcome이 잠깐 보이는 현상 방지, 서버 렌더링도 동일)
+        <div className="min-h-0 flex-1" />
       ) : (
         <div className="min-h-0 flex-1 overflow-y-auto">
           <section
@@ -157,6 +232,14 @@ export function ChatView() {
       </p>
 
       <div className="mx-auto w-full max-w-chat shrink-0 px-4 pb-4">
+        {storageError && (
+          <p
+            role="status"
+            className="mb-2 text-center text-sm text-balance break-keep text-muted"
+          >
+            {storageError}
+          </p>
+        )}
         {isLimitReached && (
           <p className="mb-2 text-center text-sm text-balance break-keep text-muted">
             대화가 최대 길이에 도달했어요. 새 채팅을 시작해 주세요.

@@ -9,9 +9,9 @@ import {
   type ReactNode,
 } from "react";
 import { Menu, PanelLeft, X } from "lucide-react";
+import { useConversations } from "@/components/conversation-provider";
 import { Logo } from "@/components/logo";
 import { Sidebar } from "@/components/sidebar";
-import { MOCK_CHATS } from "@/lib/mock-chats";
 
 // Tailwind lg 브레이크포인트(64rem = 1024px)와 동일한 기준
 const DESKTOP_QUERY = "(min-width: 64rem)";
@@ -20,14 +20,22 @@ const DESKTOP_QUERY = "(min-width: 64rem)";
 // 페이지 콘텐츠(children)는 Server Component로 유지된다.
 export function AppShell({ children }: { children: ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
-  // 새 채팅 시 값을 바꿔 메인 콘텐츠(채팅 화면)를 다시 마운트하고 메시지·입력값을 초기화한다.
-  const [chatSessionKey, setChatSessionKey] = useState(0);
-  // 채팅 선택 상태는 Mock 확인용이며, 대화 내역 기능 구현 시 교체한다.
-  const [selectedChatId, setSelectedChatId] = useState<string | null>(
-    MOCK_CHATS[0].id,
-  );
+  const {
+    conversations,
+    currentConversationId,
+    isLoaded,
+    sessionKey,
+    selectConversation,
+    startNewChat,
+    renameConversation,
+    deleteConversation,
+  } = useConversations();
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const pendingDelete = conversations.find((c) => c.id === pendingDeleteId);
   const drawerRef = useRef<HTMLDialogElement>(null);
+  const deleteDialogRef = useRef<HTMLDialogElement>(null);
   const desktopSidebarId = useId();
+  const deleteTitleId = useId();
 
   const openDrawer = () => drawerRef.current?.showModal();
   const closeDrawer = () => drawerRef.current?.close();
@@ -42,22 +50,41 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => media.removeEventListener("change", handleChange);
   }, []);
 
-  const handleSelectChat = (id: string) => {
-    setSelectedChatId(id);
+  const handleSelectConversation = (id: string) => {
+    selectConversation(id);
     closeDrawer();
   };
 
+  // 새 채팅: 기존 대화는 유지하고(진행 중인 요청은 채팅 화면이 정리되며 중단) Welcome 화면을 표시한다.
   const handleNewChat = () => {
-    setSelectedChatId(null);
-    setChatSessionKey((key) => key + 1);
+    startNewChat();
     closeDrawer();
+  };
+
+  // 삭제 확인 대화상자 (모달 dialog: 초점 가두기·Esc 닫기는 브라우저 기본 동작)
+  const handleRequestDelete = (id: string) => {
+    setPendingDeleteId(id);
+    deleteDialogRef.current?.showModal();
+  };
+
+  const handleConfirmDelete = () => {
+    if (pendingDeleteId) deleteConversation(pendingDeleteId);
+    deleteDialogRef.current?.close();
+    closeDrawer();
+    // 삭제한 항목의 버튼이 사라지므로 초점을 메시지 입력창으로 옮긴다.
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>("#main-content textarea")?.focus(),
+    );
   };
 
   const sidebarProps = {
-    chats: MOCK_CHATS,
-    selectedChatId,
-    onSelectChat: handleSelectChat,
+    conversations,
+    isLoaded,
+    selectedConversationId: currentConversationId,
+    onSelectConversation: handleSelectConversation,
     onNewChat: handleNewChat,
+    onRenameConversation: renameConversation,
+    onRequestDelete: handleRequestDelete,
   };
 
   return (
@@ -136,9 +163,43 @@ export function AppShell({ children }: { children: ReactNode }) {
           tabIndex={-1}
           className="min-h-0 flex-1 overflow-y-auto outline-none"
         >
-          <Fragment key={chatSessionKey}>{children}</Fragment>
+          <Fragment key={sessionKey}>{children}</Fragment>
         </main>
       </div>
+
+      <dialog
+        ref={deleteDialogRef}
+        aria-labelledby={deleteTitleId}
+        onClose={() => setPendingDeleteId(null)}
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-panel border-0 bg-background p-6 text-foreground shadow-panel backdrop:bg-foreground/40"
+      >
+        <h2 id={deleteTitleId} className="text-lg font-bold">
+          대화를 삭제할까요?
+        </h2>
+        <p className="mt-2 text-sm break-keep text-muted">
+          <span className="font-semibold wrap-anywhere text-foreground">
+            {pendingDelete?.title}
+          </span>{" "}
+          대화가 삭제되며 복구할 수 없어요.
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            autoFocus
+            onClick={() => deleteDialogRef.current?.close()}
+            className="inline-flex h-10 cursor-pointer items-center rounded-control px-4 font-medium transition-[color,background-color] hover:bg-sidebar-hover active:bg-sidebar-active"
+          >
+            취소
+          </button>
+          <button
+            type="button"
+            onClick={handleConfirmDelete}
+            className="button-primary"
+          >
+            삭제
+          </button>
+        </div>
+      </dialog>
     </div>
   );
 }

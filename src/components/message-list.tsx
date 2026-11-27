@@ -163,10 +163,16 @@ export function MessageList({
           </AssistantBlock>
         )}
 
-        {/* 응답이 시작되기 전에 중지한 경우: 마지막 메시지가 사용자 메시지로 남는다. */}
+        {/* 마지막이 사용자 메시지인 채로 응답이 없는 경우
+            - 응답 시작 전 중지: "응답을 중지했어요."
+            - 저장된 대화 복원 시 이전 오류·중단으로 응답이 없던 경우: "응답을 받지 못했어요." */}
         {status === "ready" && lastMessage?.role === "user" && (
           <AssistantBlock>
-            <p className="mt-2 text-sm text-muted">응답을 중지했어요.</p>
+            <p className="mt-2 text-sm text-muted">
+              {stoppedMessageIds.has(lastMessage.id)
+                ? "응답을 중지했어요."
+                : "응답을 받지 못했어요."}
+            </p>
             <div className="mt-2 -ml-2 flex items-center gap-1">
               <RegenerateButton onClick={onRegenerate} />
             </div>
