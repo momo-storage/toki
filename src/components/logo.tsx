@@ -1,4 +1,5 @@
 const SIZE_CLASS = {
+  sm: "text-base",
   md: "text-xl",
   lg: "text-4xl",
 } as const;

@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Menu, PanelLeft, X } from "lucide-react";
 import { Logo } from "@/components/logo";
 import { Sidebar } from "@/components/sidebar";
@@ -13,6 +20,8 @@ const DESKTOP_QUERY = "(min-width: 64rem)";
 // 페이지 콘텐츠(children)는 Server Component로 유지된다.
 export function AppShell({ children }: { children: ReactNode }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
+  // 새 채팅 시 값을 바꿔 메인 콘텐츠(채팅 화면)를 다시 마운트하고 메시지·입력값을 초기화한다.
+  const [chatSessionKey, setChatSessionKey] = useState(0);
   // 채팅 선택 상태는 Mock 확인용이며, 대화 내역 기능 구현 시 교체한다.
   const [selectedChatId, setSelectedChatId] = useState<string | null>(
     MOCK_CHATS[0].id,
@@ -40,6 +49,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const handleNewChat = () => {
     setSelectedChatId(null);
+    setChatSessionKey((key) => key + 1);
     closeDrawer();
   };
 
@@ -126,7 +136,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           tabIndex={-1}
           className="min-h-0 flex-1 overflow-y-auto outline-none"
         >
-          {children}
+          <Fragment key={chatSessionKey}>{children}</Fragment>
         </main>
       </div>
     </div>

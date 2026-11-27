@@ -160,6 +160,7 @@ Gemini 세부 모델 및 코드 하이라이팅 라이브러리는 구현 단계
 | `foreground`     | `#1F2937`                      | 기본 텍스트 및 아이콘                |
 | `muted`          | `#64748B`                      | 보조 텍스트                          |
 | `border`         | `#D1DDE3`                      | 구분선                               |
+| `user-message`   | `#D6E7EF`                      | 사용자 메시지 말풍선 배경            |
 
 - 위 컬러는 확정된 값이며 임의로 변경하지 않는다.
 - `sidebar-hover`와 `sidebar-active`는 별도 색상을 추가하지 않고 `color-mix()`로 만든다.

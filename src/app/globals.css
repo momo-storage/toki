@@ -8,6 +8,7 @@
  * - sidebar-hover / sidebar-active: 사이드바 항목의 hover·선택 배경.
  *   별도 색상을 추가하지 않고 sidebar에 primary를 섞어 만든다.
  * - foreground: 기본 텍스트, muted: 보조 텍스트, border: 구분선
+ * - user-message: 사용자 메시지 말풍선 배경
  */
 @theme {
   --color-background: #f6f1f1;
@@ -27,6 +28,7 @@
   --color-foreground: #1f2937;
   --color-muted: #64748b;
   --color-border: #d1dde3;
+  --color-user-message: #d6e7ef;
 
   --font-sans:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,

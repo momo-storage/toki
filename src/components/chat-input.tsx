@@ -6,7 +6,7 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 
 // textarea 최대 높이(px). 초과하면 내부 스크롤된다. max-h-48(12rem)과 같은 값이다.
 const MAX_TEXTAREA_HEIGHT = 192;
@@ -21,6 +21,9 @@ type ChatInputProps = {
   onSubmit: (message: string) => void;
   /** 추천 질문 선택 시 초점 이동 등 상위에서 textarea를 제어하기 위한 ref */
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  /** AI 응답 대기·생성 중이면 전송 대신 중지 버튼을 표시한다. */
+  isResponding: boolean;
+  onStop: () => void;
 };
 
 export function ChatInput({
@@ -28,10 +31,13 @@ export function ChatInput({
   onChange,
   onSubmit,
   textareaRef,
+  isResponding,
+  onStop,
 }: ChatInputProps) {
   const textareaId = useId();
   const message = value.trim();
-  const canSubmit = message.length > 0;
+  // 응답 중에도 입력은 가능하지만 전송은 응답이 끝난 뒤에만 할 수 있다.
+  const canSubmit = message.length > 0 && !isResponding;
 
   // 입력 내용(추천 질문 반영 포함)에 맞춰 높이를 조절한다.
   useLayoutEffect(() => {
@@ -78,13 +84,19 @@ export function ChatInput({
           placeholder="무엇이든 물어보세요."
           className="max-h-48 min-h-10 flex-1 resize-none overflow-y-auto bg-transparent py-2 leading-6 text-foreground placeholder:text-muted focus-visible:outline-none"
         />
+        {/* 전송·중지를 같은 버튼 요소로 전환해 키보드 초점이 사라지지 않도록 한다. */}
         <button
-          type="submit"
-          disabled={!canSubmit}
-          aria-label="메시지 보내기"
+          type={isResponding ? "button" : "submit"}
+          onClick={isResponding ? onStop : undefined}
+          disabled={!isResponding && !canSubmit}
+          aria-label={isResponding ? "응답 중지" : "메시지 보내기"}
           className="button-primary size-10 shrink-0 px-0"
         >
-          <ArrowUp className="size-5" aria-hidden="true" />
+          {isResponding ? (
+            <Square className="size-4 fill-current" aria-hidden="true" />
+          ) : (
+            <ArrowUp className="size-5" aria-hidden="true" />
+          )}
         </button>
       </div>
       <p className="mt-2 text-center text-xs text-balance break-keep text-muted">
