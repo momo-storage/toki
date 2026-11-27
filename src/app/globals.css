@@ -65,7 +65,7 @@
   @apply inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-control text-foreground transition-[color,background-color] hover:bg-sidebar-hover active:bg-sidebar-active;
 }
 
-/* 주요 동작 버튼 (새 채팅, 이후 메시지 전송 등) */
+/* 주요 동작 버튼 (새 채팅, 메시지 전송 등). 비활성 상태에서는 hover 효과를 적용하지 않는다. */
 @utility button-primary {
-  @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 font-medium text-white transition-[color,background-color] hover:bg-primary-hover active:bg-primary-hover;
+  @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 font-medium text-white transition-[color,background-color] enabled:hover:bg-primary-hover enabled:active:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40;
 }

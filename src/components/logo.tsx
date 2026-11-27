@@ -1,7 +1,14 @@
-// 서비스 워드마크: "toki" + 코랄 포인트 마침표
-export function Logo() {
+const SIZE_CLASS = {
+  md: "text-xl",
+  lg: "text-4xl",
+} as const;
+
+// 서비스 워드마크: "toki" + 포인트 컬러 마침표
+export function Logo({ size = "md" }: { size?: keyof typeof SIZE_CLASS }) {
   return (
-    <span className="text-xl font-bold tracking-tight text-foreground">
+    <span
+      className={`${SIZE_CLASS[size]} font-bold tracking-tight text-foreground`}
+    >
       toki<span className="text-primary">.</span>
     </span>
   );

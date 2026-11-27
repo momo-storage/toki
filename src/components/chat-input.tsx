@@ -1,0 +1,95 @@
+"use client";
+
+import {
+  useId,
+  useLayoutEffect,
+  type KeyboardEvent,
+  type RefObject,
+} from "react";
+import { ArrowUp } from "lucide-react";
+
+// textarea 최대 높이(px). 초과하면 내부 스크롤된다. max-h-48(12rem)과 같은 값이다.
+const MAX_TEXTAREA_HEIGHT = 192;
+
+// 터치 중심 기기(모바일): Enter는 줄바꿈으로 두고 전송 버튼으로만 전송한다.
+const TOUCH_DEVICE_QUERY = "(pointer: coarse)";
+
+type ChatInputProps = {
+  value: string;
+  onChange: (value: string) => void;
+  /** 공백을 제거한 메시지를 전달한다. 빈 메시지는 호출되지 않는다. */
+  onSubmit: (message: string) => void;
+  /** 추천 질문 선택 시 초점 이동 등 상위에서 textarea를 제어하기 위한 ref */
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
+};
+
+export function ChatInput({
+  value,
+  onChange,
+  onSubmit,
+  textareaRef,
+}: ChatInputProps) {
+  const textareaId = useId();
+  const message = value.trim();
+  const canSubmit = message.length > 0;
+
+  // 입력 내용(추천 질문 반영 포함)에 맞춰 높이를 조절한다.
+  useLayoutEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "auto";
+    textarea.style.height = `${Math.min(textarea.scrollHeight, MAX_TEXTAREA_HEIGHT)}px`;
+  }, [value, textareaRef]);
+
+  const submit = () => {
+    if (!canSubmit) return;
+    onSubmit(message);
+  };
+
+  // PC: Enter 전송, Shift+Enter 줄바꿈 / 모바일: Enter 줄바꿈, 전송 버튼으로 전송
+  const handleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== "Enter" || event.shiftKey) return;
+    if (window.matchMedia(TOUCH_DEVICE_QUERY).matches) return;
+    // 한글 등 IME 조합 중의 Enter는 글자 확정용이므로 전송하지 않는다.
+    // Safari는 조합 확정 Enter에서 isComposing이 false일 수 있어 keyCode 229도 확인한다.
+    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+    event.preventDefault();
+    submit();
+  };
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <div className="flex items-end gap-2 rounded-panel border border-border bg-white p-2 pl-4 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-primary">
+        <label htmlFor={textareaId} className="sr-only">
+          메시지 입력
+        </label>
+        <textarea
+          ref={textareaRef}
+          id={textareaId}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          onKeyDown={handleKeyDown}
+          rows={1}
+          placeholder="무엇이든 물어보세요."
+          className="max-h-48 min-h-10 flex-1 resize-none overflow-y-auto bg-transparent py-2 leading-6 text-foreground placeholder:text-muted focus-visible:outline-none"
+        />
+        <button
+          type="submit"
+          disabled={!canSubmit}
+          aria-label="메시지 보내기"
+          className="button-primary size-10 shrink-0 px-0"
+        >
+          <ArrowUp className="size-5" aria-hidden="true" />
+        </button>
+      </div>
+      <p className="mt-2 text-center text-xs text-balance break-keep text-muted">
+        toki.의 답변은 정확하지 않을 수 있어요. 중요한 정보는 꼭 확인해 주세요.
+      </p>
+    </form>
+  );
+}
