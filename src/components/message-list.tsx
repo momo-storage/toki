@@ -8,8 +8,19 @@ import { Markdown } from "@/components/markdown";
 // 하단에서 이 거리(px) 안에 있으면 "하단을 보고 있는 상태"로 보고 자동 스크롤한다.
 const STICK_THRESHOLD_PX = 80;
 
+/** 최대 출력 토큰에 도달해 답변이 중간에 끝났는지 (서버가 metadata.finishReason으로 전달) */
+function isTruncated(message: UIMessage) {
+  const metadata = message.metadata;
+  return (
+    typeof metadata === "object" &&
+    metadata !== null &&
+    "finishReason" in metadata &&
+    metadata.finishReason === "length"
+  );
+}
+
 /** UI Message의 text part만 이어 붙인 텍스트 (복사, 빈 응답 판단에 사용) */
-export function getMessageText(message: UIMessage) {
+function getMessageText(message: UIMessage) {
   return message.parts
     .map((part) => (part.type === "text" ? part.text : ""))
     .join("");
@@ -21,6 +32,8 @@ type MessageListProps = {
   errorMessage: string | null;
   /** 사용자가 생성 중에 중지한 AI 응답의 id */
   stoppedMessageIds: ReadonlySet<string>;
+  /** 오류로 중간에 끊긴 부분 응답의 id */
+  incompleteMessageIds: ReadonlySet<string>;
   onRegenerate: () => void;
 };
 
@@ -68,6 +81,7 @@ export function MessageList({
   status,
   errorMessage,
   stoppedMessageIds,
+  incompleteMessageIds,
   onRegenerate,
 }: MessageListProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -140,8 +154,21 @@ export function MessageList({
                   </div>
                 ) : null,
               )}
-              {stoppedMessageIds.has(message.id) && (
+              {stoppedMessageIds.has(message.id) ? (
                 <p className="mt-2 text-sm text-muted">응답을 중지했어요.</p>
+              ) : incompleteMessageIds.has(message.id) &&
+                !(isLast && status === "error") ? (
+                // 오류 박스가 표시 중일 때는 중복 안내하지 않는다.
+                <p className="mt-2 text-sm text-muted">
+                  오류로 응답이 완료되지 않았어요.
+                </p>
+              ) : (
+                isTruncated(message) && (
+                  <p className="mt-2 text-sm text-muted">
+                    답변이 최대 길이에 도달해 중간에 끝났어요. 이어서 질문해
+                    주세요.
+                  </p>
+                )
               )}
               {/* 생성 중인 응답에는 동작 버튼을 표시하지 않는다. */}
               {!(isResponding && isLast) && (

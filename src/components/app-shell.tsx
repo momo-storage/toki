@@ -6,7 +6,9 @@ import {
   useId,
   useRef,
   useState,
+  type MouseEvent,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Menu, PanelLeft, X } from "lucide-react";
 import { useConversations } from "@/components/conversation-provider";
@@ -37,7 +39,30 @@ export function AppShell({ children }: { children: ReactNode }) {
   const desktopSidebarId = useId();
   const deleteTitleId = useId();
 
-  const openDrawer = () => drawerRef.current?.showModal();
+  // dialog를 닫을 때 연 요소로 초점을 되돌린다.
+  // - Chrome은 기본으로 복귀하지만 WebKit/Safari는 복귀하지 않는다.
+  // - Safari는 클릭·터치 시 버튼에 초점을 주지 않으므로 activeElement 대신 연 요소를 직접 기억한다.
+  // Drawer 위에서 삭제 확인 dialog가 열릴 수 있으므로 dialog별로 따로 기억한다.
+  const drawerReturnFocusRef = useRef<HTMLElement | null>(null);
+  const deleteReturnFocusRef = useRef<HTMLElement | null>(null);
+  const restoreFocus = (
+    ref: RefObject<HTMLElement | null>,
+    dialog: HTMLDialogElement,
+  ) => {
+    const target = ref.current;
+    ref.current = null;
+    const active = document.activeElement;
+    // 초점이 없거나 닫힌 dialog 안에 남아 있을 때만 복귀한다.
+    // (연 요소가 사라졌거나 이미 다른 곳으로 초점이 이동했으면 복귀하지 않는다)
+    const focusIsLost =
+      active === null || active === document.body || dialog.contains(active);
+    if (target?.isConnected && focusIsLost) target.focus();
+  };
+
+  const openDrawer = (event: MouseEvent<HTMLButtonElement>) => {
+    drawerReturnFocusRef.current = event.currentTarget;
+    drawerRef.current?.showModal();
+  };
   const closeDrawer = () => drawerRef.current?.close();
 
   // Drawer가 열린 상태로 데스크톱 너비가 되면 Drawer를 닫는다.
@@ -64,6 +89,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   // 삭제 확인 대화상자 (모달 dialog: 초점 가두기·Esc 닫기는 브라우저 기본 동작)
   const handleRequestDelete = (id: string) => {
     setPendingDeleteId(id);
+    // 메뉴의 "삭제" 버튼은 메뉴가 닫히며 사라지므로, 화면에 보이는 해당 대화의 더보기 버튼으로 복귀한다.
+    deleteReturnFocusRef.current =
+      [
+        ...document.querySelectorAll<HTMLElement>(
+          `[data-menu-trigger="${id}"]`,
+        ),
+      ].find((el) => el.checkVisibility()) ?? null;
     deleteDialogRef.current?.showModal();
   };
 
@@ -109,6 +141,9 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* showModal()로 열어 초점 가두기, Esc 닫기, 배경 비활성화를 브라우저 기본 동작으로 처리한다. */}
       <dialog
         ref={drawerRef}
+        onClose={(event) =>
+          restoreFocus(drawerReturnFocusRef, event.currentTarget)
+        }
         aria-label="사이드바"
         onClick={(event) => {
           // Drawer 바깥(::backdrop) 클릭 시 닫기
@@ -170,7 +205,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <dialog
         ref={deleteDialogRef}
         aria-labelledby={deleteTitleId}
-        onClose={() => setPendingDeleteId(null)}
+        onClose={(event) => {
+          setPendingDeleteId(null);
+          restoreFocus(deleteReturnFocusRef, event.currentTarget);
+        }}
         className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-panel border-0 bg-background p-6 text-foreground shadow-panel backdrop:bg-foreground/40"
       >
         <h2 id={deleteTitleId} className="text-lg font-bold">

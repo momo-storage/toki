@@ -130,6 +130,11 @@ export async function POST(req: Request) {
     stream: toUIMessageStream({
       stream: result.stream,
       onError: getErrorMessage,
+      // 종료 사유를 메시지 metadata에 기록한다. (최대 출력 토큰 도달 시 "length" → 클라이언트에서 안내)
+      messageMetadata: ({ part }) =>
+        part.type === "finish"
+          ? { finishReason: part.finishReason }
+          : undefined,
     }),
   });
 }

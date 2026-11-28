@@ -82,19 +82,25 @@ export function ChatView() {
   const [stoppedMessageIds, setStoppedMessageIds] = useState<
     ReadonlySet<string>
   >(() => new Set(initialConversation?.stoppedMessageIds));
+  const [incompleteMessageIds, setIncompleteMessageIds] = useState<
+    ReadonlySet<string>
+  >(() => new Set(initialConversation?.incompleteMessageIds));
   const chat = useChat({
     // 저장된 대화는 기존 id를 사용하고, 새 채팅은 useChat이 생성한 id를 대화 id로 사용한다.
     // chat.id는 처음 읽을 때 생성되므로(무작위 값) 렌더링 중이 아닌 effect 안에서만 읽는다. (프리렌더링 안정성)
     id: initialConversation?.id,
     messages: initialConversation?.messages,
     transport: chatTransport,
-    // 사용자가 중지한 응답을 기록해 "응답을 중지했어요."를 표시한다.
-    // 응답이 시작되기 전에 중지하면 응답 메시지가 없으므로 마지막 사용자 메시지에 기록한다.
-    onFinish: ({ message, messages: finishedMessages, isAbort }) => {
+    onFinish: ({ message, messages: finishedMessages, isAbort, isError }) => {
+      const isInMessages = finishedMessages.some((m) => m.id === message.id);
+      // 오류로 끊긴 부분 응답을 기록해, 복원 후에도 불완전한 응답임을 안내한다.
+      if (isError && isInMessages) {
+        setIncompleteMessageIds((ids) => new Set(ids).add(message.id));
+      }
+      // 사용자가 중지한 응답을 기록해 "응답을 중지했어요."를 표시한다.
+      // 응답이 시작되기 전에 중지하면 응답 메시지가 없으므로 마지막 사용자 메시지에 기록한다.
       if (!isAbort) return;
-      const targetId = finishedMessages.some((m) => m.id === message.id)
-        ? message.id
-        : finishedMessages.at(-1)?.id;
+      const targetId = isInMessages ? message.id : finishedMessages.at(-1)?.id;
       if (targetId) setStoppedMessageIds((ids) => new Set(ids).add(targetId));
     },
   });
@@ -109,10 +115,17 @@ export function ChatView() {
     JSON.stringify([
       initialConversation?.messages ?? [],
       initialConversation?.stoppedMessageIds ?? [],
+      initialConversation?.incompleteMessageIds ?? [],
     ]),
   );
   // 다른 대화로 전환되는 순간(unmount) 진행 중이던 응답을 정리하기 위한 최신 상태
-  const latestRef = useRef({ id: "", messages, status, stoppedMessageIds });
+  const latestRef = useRef({
+    id: "",
+    messages,
+    status,
+    stoppedMessageIds,
+    incompleteMessageIds,
+  });
 
   useEffect(() => {
     const conversationId = chat.id;
@@ -121,19 +134,29 @@ export function ChatView() {
       messages,
       status,
       stoppedMessageIds,
+      incompleteMessageIds,
     };
     if (status === "streaming" || messages.length === 0) return;
     const stoppedIds = [...stoppedMessageIds];
-    const snapshot = JSON.stringify([messages, stoppedIds]);
+    const incompleteIds = [...incompleteMessageIds];
+    const snapshot = JSON.stringify([messages, stoppedIds, incompleteIds]);
     if (snapshot === lastSavedRef.current) return;
     lastSavedRef.current = snapshot;
     saveConversation({
       id: conversationId,
       messages,
       stoppedMessageIds: stoppedIds,
+      incompleteMessageIds: incompleteIds,
       activate: true,
     });
-  }, [chat, messages, status, stoppedMessageIds, saveConversation]);
+  }, [
+    chat,
+    messages,
+    status,
+    stoppedMessageIds,
+    incompleteMessageIds,
+    saveConversation,
+  ]);
 
   // 응답 생성 중 새 채팅·다른 대화로 전환하면 useChat이 요청을 중단한다.
   // 이때 생성된 부분 응답을 "중지된 응답"으로 저장한다. (삭제된 대화는 저장되지 않음)
@@ -148,6 +171,7 @@ export function ChatView() {
         id: latest.id,
         messages: latest.messages,
         stoppedMessageIds: [...latest.stoppedMessageIds, lastMessage.id],
+        incompleteMessageIds: [...latest.incompleteMessageIds],
         activate: false,
       });
     },
@@ -182,6 +206,7 @@ export function ChatView() {
           status={status}
           errorMessage={error ? getErrorMessage(error) : null}
           stoppedMessageIds={stoppedMessageIds}
+          incompleteMessageIds={incompleteMessageIds}
           onRegenerate={handleRegenerate}
         />
       ) : !isLoaded ? (

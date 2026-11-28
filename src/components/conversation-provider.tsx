@@ -23,6 +23,7 @@ type SaveInput = {
   id: string;
   messages: UIMessage[];
   stoppedMessageIds: string[];
+  incompleteMessageIds: string[];
   /** 처음 저장되는 새 대화를 현재 대화로 선택할지 여부 */
   activate: boolean;
 };
@@ -148,7 +149,13 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
   }, [commit]);
 
   const saveConversation = useCallback(
-    ({ id, messages, stoppedMessageIds, activate }: SaveInput) => {
+    ({
+      id,
+      messages,
+      stoppedMessageIds,
+      incompleteMessageIds,
+      activate,
+    }: SaveInput) => {
       if (deletedIdsRef.current.has(id) || messages.length === 0) return;
       const now = Date.now();
       const { conversations: prev, activeConversationId } = storeRef.current;
@@ -157,7 +164,13 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
         conversations: exists
           ? prev.map((c) =>
               c.id === id
-                ? { ...c, messages, stoppedMessageIds, updatedAt: now }
+                ? {
+                    ...c,
+                    messages,
+                    stoppedMessageIds,
+                    incompleteMessageIds,
+                    updatedAt: now,
+                  }
                 : c,
             )
           : [
@@ -167,6 +180,7 @@ export function ConversationProvider({ children }: { children: ReactNode }) {
                 titleEdited: false,
                 messages,
                 stoppedMessageIds,
+                incompleteMessageIds,
                 createdAt: now,
                 updatedAt: now,
               },

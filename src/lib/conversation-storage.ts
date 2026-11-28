@@ -12,6 +12,8 @@ export type Conversation = {
   messages: UIMessage[];
   /** 생성 중 중지한 응답(또는 응답 시작 전 중지한 사용자 메시지)의 id */
   stoppedMessageIds: string[];
+  /** 오류로 중간에 끊긴 부분 응답의 id */
+  incompleteMessageIds: string[];
   createdAt: number;
   updatedAt: number;
 };
@@ -38,6 +40,8 @@ const conversationSchema = z.object({
   titleEdited: z.boolean(),
   messages: z.array(z.unknown()).min(1),
   stoppedMessageIds: z.array(z.string()),
+  // Phase 7 추가 필드: 이전에 저장된 데이터와 호환되도록 없으면 빈 배열로 처리한다.
+  incompleteMessageIds: z.array(z.string()).default([]),
   createdAt: z.number(),
   updatedAt: z.number(),
 });
