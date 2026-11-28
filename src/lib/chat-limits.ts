@@ -6,3 +6,6 @@ export const MAX_MESSAGES = 40;
 
 /** 메시지 한 개의 최대 글자 수 */
 export const MAX_MESSAGE_LENGTH = 4000;
+
+/** 요청 본문 최대 크기 (바이트). 메시지 40개와 긴 AI 답변을 포함해도 충분한 크기 */
+export const MAX_REQUEST_BODY_BYTES = 512 * 1024;

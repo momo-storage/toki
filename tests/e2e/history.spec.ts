@@ -231,11 +231,12 @@ test.describe("대화 내역 저장·관리", () => {
     await expect(
       page.getByText("저장된 대화를 불러오지 못해 대화 내역을 초기화했어요."),
     ).toBeVisible();
+    // 손상 데이터는 백업하지 않는다. (삭제한 대화 내용이 남지 않도록)
     expect(
       await page.evaluate(() =>
         localStorage.getItem("toki:conversations:corrupted"),
       ),
-    ).toBe("{broken json");
+    ).toBeNull();
 
     // 저장 실패(용량 초과) 시뮬레이션
     await page.evaluate(() => {
@@ -257,5 +258,27 @@ test.describe("대화 내역 저장·관리", () => {
     await expect(
       page.getByRole("article", { name: "toki. 응답", exact: true }),
     ).toHaveCount(1);
+  });
+  test("이전 버전의 손상 데이터 백업 키는 불러올 때 삭제", async ({
+    chatPage: page,
+  }) => {
+    await openApp(page);
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "toki:conversations:corrupted",
+        '{"conversations":[{"title":"삭제했던 대화"}]}',
+      );
+    });
+    await page.reload();
+    await expect(
+      page.getByRole("textbox", { name: "메시지 입력", exact: true }),
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          localStorage.getItem("toki:conversations:corrupted"),
+        ),
+      )
+      .toBeNull();
   });
 });

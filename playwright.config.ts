@@ -5,6 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
 // - Chromium 계열은 설치된 Google Chrome(channel: "chrome")을 사용한다.
 // - WebKit은 Playwright WebKit 엔진이며, 실제 Safari 검증을 대체하지 않는다.
 const PORT = 3200;
+// 브라우저와 무관한 단위·HTTP 테스트는 chrome 프로젝트에서만 한 번 실행한다.
+const BROWSER_INDEPENDENT_TESTS = /(rate-limit|api-security)\.spec\.ts/;
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -35,6 +37,7 @@ export default defineConfig({
     },
     {
       name: "chrome-mobile",
+      testIgnore: BROWSER_INDEPENDENT_TESTS,
       use: {
         ...devices["Pixel 7"],
         channel: "chrome",
@@ -43,6 +46,7 @@ export default defineConfig({
     },
     {
       name: "webkit",
+      testIgnore: BROWSER_INDEPENDENT_TESTS,
       use: {
         ...devices["Desktop Safari"],
         viewport: { width: 1280, height: 800 },
@@ -50,6 +54,7 @@ export default defineConfig({
     },
     {
       name: "webkit-mobile",
+      testIgnore: BROWSER_INDEPENDENT_TESTS,
       use: { ...devices["iPhone 14"] },
     },
   ],

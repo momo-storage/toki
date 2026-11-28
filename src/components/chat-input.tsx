@@ -105,8 +105,9 @@ export function ChatInput({
         </button>
       </div>
       <p className="mt-2 text-center text-xs text-balance break-keep text-muted">
-        AI는 실수할 수 있습니다. 중요한 정보는 확인하고, 개인정보 및 민감정보는
-        입력하지 마세요.
+        메시지는 Google Gemini API로 전송되며, 서비스 개선에 사용될 수 있어요.
+        개인정보 및 민감정보는 입력하지 마세요. AI 답변은 정확하지 않을 수
+        있어요.
       </p>
     </form>
   );

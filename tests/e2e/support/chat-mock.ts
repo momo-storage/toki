@@ -10,6 +10,7 @@ export type MockMode =
   | "streamError"
   | "truncated"
   | "http400"
+  | "rateLimited"
   | "network";
 
 declare global {
@@ -115,6 +116,19 @@ function installChatMock() {
     window.__mock.requests.push(JSON.parse(String(init.body)));
     const { signal } = init;
     switch (window.__mock.mode) {
+      case "rateLimited":
+        return new Response(
+          JSON.stringify({
+            error: "요청이 너무 많아요. 잠시 후 다시 시도해 주세요.",
+          }),
+          {
+            status: 429,
+            headers: {
+              "content-type": "application/json",
+              "retry-after": "30",
+            },
+          },
+        );
       case "network":
         throw new TypeError("Failed to fetch");
       case "http400":

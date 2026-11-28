@@ -278,4 +278,101 @@ test.describe("채팅 핵심 기능", () => {
     await expect(answer).toContainText("느린 응답 조각 10.");
     expect(await scroller.evaluate((el) => el.scrollTop)).toBe(0);
   });
+  test("서버 요청 제한(429) 안내와 다시 시도", async ({ chatPage: page }) => {
+    await openApp(page);
+    await setMockMode(page, "rateLimited");
+    await sendMessage(page, "요청 제한 확인");
+    await expect(
+      page.getByText("요청이 너무 많아요. 잠시 후 다시 시도해 주세요."),
+    ).toBeVisible();
+    await setMockMode(page, "normal");
+    await page.getByRole("button", { name: "다시 시도", exact: true }).click();
+    await waitForReady(page);
+    await expect(
+      page.getByRole("article", { name: "toki. 응답", exact: true }),
+    ).toHaveCount(1);
+  });
+
+  test("4,000자를 넘는 AI 답변이 있는 대화에서 후속 메시지 전송", async ({
+    chatPage: page,
+  }) => {
+    await openApp(page);
+    await page.evaluate(() => {
+      localStorage.setItem(
+        "toki:conversations",
+        JSON.stringify({
+          version: 1,
+          activeConversationId: "long",
+          conversations: [
+            {
+              id: "long",
+              title: "긴 답변 대화",
+              titleEdited: false,
+              messages: [
+                {
+                  id: "u1",
+                  role: "user",
+                  parts: [{ type: "text", text: "길게 설명해 줘" }],
+                },
+                {
+                  id: "a1",
+                  role: "assistant",
+                  parts: [
+                    { type: "step-start" },
+                    { type: "text", text: "긴 답변 ".repeat(1000) },
+                  ],
+                },
+              ],
+              stoppedMessageIds: [],
+              createdAt: 1,
+              updatedAt: 1,
+            },
+          ],
+        }),
+      );
+    });
+    await page.reload();
+    await sendMessage(page, "이어서 질문");
+    await waitForReady(page);
+    await expect(
+      page.getByRole("article", { name: "toki. 응답", exact: true }),
+    ).toHaveCount(2);
+    const lastRequest = await page.evaluate(
+      () =>
+        window.__mock.requests.at(-1) as {
+          messages: { role: string; parts: { text?: string }[] }[];
+        },
+    );
+    expect(
+      lastRequest.messages[1].parts.map((p) => p.text ?? "").join("").length,
+    ).toBeGreaterThan(4000);
+  });
+
+  test("개인정보 안내: 메시지 전송 전 입력창 아래와 사이드바에 표시", async ({
+    chatPage: page,
+    isMobile,
+  }) => {
+    await openApp(page);
+    const notice = page.getByText(
+      "메시지는 Google Gemini API로 전송되며, 서비스 개선에 사용될 수 있어요. 개인정보 및 민감정보는 입력하지 마세요.",
+      { exact: false },
+    );
+    await expect(notice).toBeVisible();
+    await expect(notice).toContainText("AI 답변은 정확하지 않을 수 있어요.");
+    // 첫 화면에서 스크롤 없이 보인다.
+    const box = await notice.boundingBox();
+    const viewport = page.viewportSize()!;
+    expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
+
+    if (isMobile) {
+      await page
+        .getByRole("button", { name: "사이드바 열기", exact: true })
+        .click();
+    }
+    await expect(
+      page
+        .locator("aside:visible, dialog[open][aria-label='사이드바']")
+        .getByText("대화 내역은 현재 브라우저에 저장돼요."),
+    ).toBeVisible();
+  });
 });

@@ -29,8 +29,8 @@ export type LoadResult =
   | { status: "corrupted"; data: StoredData };
 
 const STORAGE_KEY = "toki:conversations";
-// 손상된 원본 데이터를 덮어쓰기 전에 한 번 보관해 둔다. (복구용)
-const CORRUPTED_BACKUP_KEY = "toki:conversations:corrupted";
+// 이전 버전에서 손상 데이터를 보관하던 키. 삭제한 대화 내용이 남을 수 있어 불러올 때 지운다. (개인정보 보호)
+const LEGACY_CORRUPTED_BACKUP_KEY = "toki:conversations:corrupted";
 const STORAGE_VERSION = 1;
 const TITLE_MAX_LENGTH = 30;
 
@@ -87,24 +87,17 @@ export async function loadStoredData(): Promise<LoadResult> {
   let raw: string | null;
   try {
     raw = storage.getItem(STORAGE_KEY);
+    storage.removeItem(LEGACY_CORRUPTED_BACKUP_KEY);
   } catch {
     return { status: "unavailable" };
   }
   if (raw === null) return { status: "ok", data: EMPTY_DATA, droppedCount: 0 };
 
-  const backupCorrupted = () => {
-    try {
-      storage.setItem(CORRUPTED_BACKUP_KEY, raw);
-    } catch {
-      // 백업 실패는 무시한다. (복구용 보조 기능)
-    }
-  };
-
   let parsed: z.infer<typeof storedSchema>;
   try {
     parsed = storedSchema.parse(JSON.parse(raw));
   } catch {
-    backupCorrupted();
+    // 손상 데이터는 따로 보관하지 않는다. (빈 상태로 시작하고 다음 저장 시 덮어씀)
     return { status: "corrupted", data: EMPTY_DATA };
   }
 
@@ -124,7 +117,6 @@ export async function loadStoredData(): Promise<LoadResult> {
   }
 
   const droppedCount = parsed.conversations.length - conversations.length;
-  if (droppedCount > 0) backupCorrupted();
 
   const activeConversationId = conversations.some(
     (c) => c.id === parsed.activeConversationId,
