@@ -35,7 +35,11 @@
 - Git / GitHub
 - Vercel
 
-테스트 도구는 Playwright를 사용하며, 주요 기능 및 UI 검증에 활용한다. Playwright 설치 및 테스트 코드 작성은 Phase 7에서 진행한다. 그 외 테스트 도구 및 라이브러리는 추가하지 않는다.
+테스트 도구는 Playwright를 사용하며, 주요 기능·기본 접근성·반응형 검증에 활용한다. 그 외 테스트 도구 및 라이브러리(axe-core 등)는 추가하지 않는다.
+
+- 테스트 코드: `tests/e2e`, 설정: `playwright.config.ts`, 실행: `npm run test:e2e`
+- 테스트는 `/api/chat`을 Mock 응답으로 대체하고, 서버도 API Key 없이 실행해 실제 Gemini API를 호출하지 않는다.
+- 테스트 결과물(`test-results`, `playwright-report`)은 Git에 포함하지 않는다.
 
 Gemini 세부 모델 및 코드 하이라이팅 라이브러리는 구현 단계에서 필요성을 검토한 후 확정한다.
 
@@ -64,9 +68,11 @@ Gemini 세부 모델 및 코드 하이라이팅 라이브러리는 구현 단계
 검증 대상:
 
 - 정적 검사: `format:check`, `lint`, `typecheck`, `build`
-- 브라우저: Chrome, Safari 및 실제 모바일 기기
+- 브라우저: Chrome, Safari, Edge 및 실제 모바일 기기
+  - 자동화: Chrome(설치된 브라우저)과 Playwright WebKit. Playwright WebKit 결과는 실제 Safari 검증을 대체하지 않는다.
+  - 실제 Safari, Edge, 실제 모바일 기기는 수동 검증 항목으로 관리한다.
 - 반응형: 정의된 브레이크포인트 기준 레이아웃 및 가로 스크롤 발생 여부
-  - 검증 해상도: 데스크톱 1280×800, 태블릿 768px, 모바일 390px, 소형 모바일 360×640
+  - 검증 해상도: 1920×1080, 1280×800, 1024×768, 768×1024, 390×844, 360×800 (최소 지원 너비 360px)
 - 한글 IME 입력: Phase 7 이전에는 브라우저 IME 시뮬레이션으로 검증하고, 실제 한글 입력 검증은 Phase 7에서 진행한다.
 - 기본 접근성: 시맨틱 마크업, 키보드 운용, 초점 표시, Drawer 및 팝업 초점 관리
 
