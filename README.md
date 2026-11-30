@@ -146,7 +146,7 @@ tests/e2e/                        # Playwright 테스트
 **요구 사항:** Node.js 26 (`.nvmrc` 참고), Google Gemini API Key ([Google AI Studio](https://aistudio.google.com/)에서 무료 발급)
 
 ```bash
-git clone <저장소 URL>
+git clone https://github.com/momo-storage/toki.git
 cd toki
 nvm use
 npm install
