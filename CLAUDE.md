@@ -155,18 +155,19 @@ Gemini 세부 모델 및 코드 하이라이팅 라이브러리는 구현 단계
 
 #### 컬러
 
-| 토큰             | 값                             | 용도                                 |
-| ---------------- | ------------------------------ | ------------------------------------ |
-| `background`     | `#F6F1F1`                      | 페이지 배경                          |
-| `sidebar`        | `#AFD3E2`                      | 사이드바 및 Drawer 배경              |
-| `sidebar-hover`  | `sidebar`에 `primary` 12% 혼합 | 사이드바 항목 및 아이콘 버튼 hover   |
-| `sidebar-active` | `sidebar`에 `primary` 22% 혼합 | 선택된 항목 및 아이콘 버튼 active    |
-| `primary`        | `#146C94`                      | 주요 버튼 배경, 초점 링, 포인트 요소 |
-| `primary-hover`  | `#19A7CE`                      | 주요 버튼 hover 및 active 배경       |
-| `foreground`     | `#1F2937`                      | 기본 텍스트 및 아이콘                |
-| `muted`          | `#64748B`                      | 보조 텍스트                          |
-| `border`         | `#D1DDE3`                      | 구분선                               |
-| `user-message`   | `#D6E7EF`                      | 사용자 메시지 말풍선 배경            |
+| 토큰             | 값                             | 용도                                            |
+| ---------------- | ------------------------------ | ----------------------------------------------- |
+| `background`     | `#F6F1F1`                      | 페이지 배경                                     |
+| `sidebar`        | `#AFD3E2`                      | 사이드바 및 Drawer 배경                         |
+| `sidebar-hover`  | `sidebar`에 `primary` 12% 혼합 | 사이드바 항목 및 아이콘 버튼 hover              |
+| `sidebar-active` | `sidebar`에 `primary` 22% 혼합 | 선택된 항목 및 아이콘 버튼 active               |
+| `sidebar-muted`  | `#1B365D`                      | 사이드바·Drawer 보조 텍스트 및 더보기(⋯) 아이콘 |
+| `primary`        | `#146C94`                      | 주요 버튼 배경, 초점 링, 포인트 요소            |
+| `primary-hover`  | `#19A7CE`                      | 주요 버튼 hover 및 active 배경                  |
+| `foreground`     | `#1F2937`                      | 기본 텍스트 및 아이콘                           |
+| `muted`          | `#64748B`                      | 보조 텍스트                                     |
+| `border`         | `#D1DDE3`                      | 구분선                                          |
+| `user-message`   | `#D6E7EF`                      | 사용자 메시지 말풍선 배경                       |
 
 - 위 컬러는 확정된 값이며 임의로 변경하지 않는다.
 - `sidebar-hover`와 `sidebar-active`는 별도 색상을 추가하지 않고 `color-mix()`로 만든다.

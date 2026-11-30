@@ -23,6 +23,8 @@
     var(--color-sidebar),
     var(--color-primary) 22%
   );
+  /* 사이드바 배경 위 보조 텍스트·더보기 아이콘 (사이드바·Drawer 전용) */
+  --color-sidebar-muted: #1b365d;
   --color-primary: #146c94;
   --color-primary-hover: #19a7ce;
   --color-foreground: #1f2937;

@@ -136,13 +136,15 @@ export function Sidebar({
       >
         <h2
           id={historyHeadingId}
-          className="px-3 pb-2 text-xs font-medium text-muted"
+          className="px-3 pb-2 text-xs font-medium text-sidebar-muted"
         >
           최근 대화
         </h2>
 
         {isLoaded && conversations.length === 0 && (
-          <p className="px-3 py-2 text-sm text-muted">아직 대화가 없어요.</p>
+          <p className="px-3 py-2 text-sm text-sidebar-muted">
+            아직 대화가 없어요.
+          </p>
         )}
 
         <ul className="flex flex-col gap-0.5">
@@ -201,7 +203,7 @@ export function Sidebar({
                   aria-expanded={isMenuOpen}
                   aria-controls={isMenuOpen ? menuId : undefined}
                   onClick={() => setOpenMenuId(isMenuOpen ? null : id)}
-                  className={`absolute top-1 right-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-control text-muted transition-[color,background-color] hover:bg-sidebar-active hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100 ${
+                  className={`absolute top-1 right-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-control text-sidebar-muted transition-[color,background-color] hover:bg-sidebar-active hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100 ${
                     isSelected
                       ? ""
                       : "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
@@ -251,7 +253,7 @@ export function Sidebar({
         </ul>
       </nav>
 
-      <p className="shrink-0 px-5 pb-4 text-xs text-muted">
+      <p className="shrink-0 px-5 pb-4 text-xs text-sidebar-muted">
         대화 내역은 현재 브라우저에 저장돼요.
       </p>
     </div>
