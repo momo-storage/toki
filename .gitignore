@@ -46,12 +46,10 @@ yarn-error.log*
 next-env.d.ts
 
 # internal work documents (kept locally, not published)
+# docs/ is private except the README screenshots below
 /CLAUDE.md
-/docs/reports/
-/docs/design-progress.md
-/docs/design-concepts/
-
-# work-in-progress screenshots (only README images are published)
+/docs/*
+!/docs/screenshots/
 /docs/screenshots/*
 !/docs/screenshots/welcome.png
 !/docs/screenshots/chat.png
