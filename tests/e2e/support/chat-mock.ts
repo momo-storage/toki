@@ -1,4 +1,9 @@
-import { expect, test as base, type Page } from "@playwright/test";
+import {
+  expect,
+  test as base,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 // 테스트 전용 Mock: 브라우저의 fetch("/api/chat")를 가로채 실제 서버와 같은 형식(UI Message Stream)으로 응답한다.
 // 실제 Gemini API는 호출하지 않는다.
@@ -210,7 +215,7 @@ export async function openApp(page: Page) {
   await expect(
     page
       .getByRole("heading", {
-        name: "좋은 대화는 여기서 시작돼요.",
+        name: "오늘 기분은 어때?",
         exact: true,
       })
       .or(page.getByRole("heading", { name: "대화", exact: true })),
@@ -229,19 +234,33 @@ export async function waitForReady(page: Page) {
   await expect(
     page.getByRole("button", { name: "메시지 보내기", exact: true }),
   ).toBeVisible();
-  await expect(page.getByText("답변을 준비하고 있어요")).toHaveCount(0);
+  // 응답 대기(색 점) 중에는 상태 안내가 "답변을 생성하고 있어요."로 유지된다.
+  await expect(page.locator("main p[role='status']").first()).not.toHaveText(
+    "답변을 생성하고 있어요.",
+  );
 }
 
-/** 현재 화면에 보이는 사이드바(데스크톱 aside 또는 열린 모바일 Drawer) */
-export function visibleSidebar(page: Page) {
-  return page.locator("aside:visible, dialog[open][aria-label='사이드바']");
+/** 열린 대화 목록 시트 (모든 화면 크기에서 dialog로 연다) */
+export function conversationSheet(page: Page) {
+  return page.locator("dialog[open][aria-label='대화 목록']");
 }
 
-export async function openSidebarIfMobile(page: Page, isMobile: boolean) {
-  if (isMobile) {
-    await page
-      .getByRole("button", { name: "사이드바 열기", exact: true })
-      .click();
-    await expect(page.locator("dialog[aria-label='사이드바']")).toBeVisible();
-  }
+export async function openConversationList(page: Page) {
+  await page
+    .getByRole("button", { name: "대화 목록 열기", exact: true })
+    .click();
+  await expect(conversationSheet(page)).toBeVisible();
+}
+
+/** 대화 카드의 수정일 표시 형식: "오늘" 또는 "11월 24일" */
+export const CONVERSATION_DATE = "(오늘|\\d{1,2}월 \\d{1,2}일)";
+
+const escapeRegExp = (text: string) =>
+  text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** 대화 카드 버튼. 접근 가능한 이름은 "제목 수정일"이다. (예: "대화 A 오늘") */
+export function conversationButton(scope: Page | Locator, title: string) {
+  return scope.getByRole("button", {
+    name: new RegExp(`^${escapeRegExp(title)} ${CONVERSATION_DATE}$`),
+  });
 }

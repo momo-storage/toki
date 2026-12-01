@@ -1,6 +1,8 @@
 import {
+  conversationSheet,
   expect,
   openApp,
+  openConversationList,
   sendMessage,
   test,
   waitForReady,
@@ -28,11 +30,12 @@ test.describe("반응형 레이아웃", () => {
       await sendMessage(page, LONG_TEXT);
       await waitForReady(page);
 
-      const isDesktop = viewport.width >= 1024;
-      await expect(page.locator("aside")).toBeVisible({ visible: isDesktop });
+      // 모든 화면 크기에서 같은 구조: 상시 사이드바 없이 헤더에서 대화 목록 시트를 연다.
+      await expect(page.locator("aside")).toHaveCount(0);
       await expect(
-        page.getByRole("button", { name: "사이드바 열기", exact: true }),
-      ).toBeVisible({ visible: !isDesktop });
+        page.getByRole("button", { name: "대화 목록 열기", exact: true }),
+      ).toBeVisible();
+      await expect(conversationSheet(page)).toHaveCount(0);
 
       const layout = await page.evaluate(() => {
         const main = document.querySelector("main")!.getBoundingClientRect();
@@ -66,15 +69,10 @@ test.describe("반응형 레이아웃", () => {
         inputInView: true,
       });
 
-      // 긴 대화 제목은 말줄임 처리된다.
-      if (!isDesktop) {
-        await page
-          .getByRole("button", { name: "사이드바 열기", exact: true })
-          .click();
-      }
-      const title = page
-        .locator("aside:visible, dialog[open][aria-label='사이드바']")
-        .locator("button[data-conversation-id] span")
+      // 긴 대화 제목은 말줄임 처리된다. (카드 구성: 색 점 · [제목, 수정일])
+      await openConversationList(page);
+      const title = conversationSheet(page)
+        .locator("button[data-conversation-id] > span:last-child > span")
         .first();
       await expect(title).toHaveCSS("text-overflow", "ellipsis");
       expect(

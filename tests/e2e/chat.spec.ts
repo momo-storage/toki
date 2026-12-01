@@ -1,6 +1,8 @@
 import {
+  conversationSheet,
   expect,
   openApp,
+  openConversationList,
   sendMessage,
   setMockMode,
   test,
@@ -17,7 +19,7 @@ test.describe("채팅 핵심 기능", () => {
 
     // 전송 직후: Welcome 숨김, 입력창 비움, 응답 중지 버튼
     await expect(
-      page.getByRole("list", { name: "이렇게 시작해 보세요", exact: true }),
+      page.getByRole("list", { name: "추천 질문", exact: true }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("textbox", { name: "메시지 입력", exact: true }),
@@ -348,9 +350,8 @@ test.describe("채팅 핵심 기능", () => {
     ).toBeGreaterThan(4000);
   });
 
-  test("개인정보 안내: 메시지 전송 전 입력창 아래와 사이드바에 표시", async ({
+  test("개인정보 안내: 메시지 전송 전 입력창 아래와 대화 목록에 표시", async ({
     chatPage: page,
-    isMobile,
   }) => {
     await openApp(page);
     const notice = page.getByText(
@@ -364,15 +365,11 @@ test.describe("채팅 핵심 기능", () => {
     const viewport = page.viewportSize()!;
     expect(box!.y + box!.height).toBeLessThanOrEqual(viewport.height);
 
-    if (isMobile) {
-      await page
-        .getByRole("button", { name: "사이드바 열기", exact: true })
-        .click();
-    }
+    await openConversationList(page);
     await expect(
-      page
-        .locator("aside:visible, dialog[open][aria-label='사이드바']")
-        .getByText("대화 내역은 현재 브라우저에 저장돼요."),
+      conversationSheet(page).getByText(
+        "대화 내역은 현재 브라우저에 저장돼요.",
+      ),
     ).toBeVisible();
   });
 });

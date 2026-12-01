@@ -1,18 +1,19 @@
 import {
+  CONVERSATION_DATE,
+  conversationButton,
+  conversationSheet,
   expect,
   openApp,
-  openSidebarIfMobile,
+  openConversationList,
   sendMessage,
   setMockMode,
   test,
-  visibleSidebar,
   waitForReady,
 } from "./support/chat-mock";
 
 test.describe("대화 내역 저장·관리", () => {
   test("저장 → 새로고침 복원 → 이어서 전송 시 문맥 유지", async ({
     chatPage: page,
-    isMobile,
   }) => {
     await openApp(page);
     await sendMessage(page, "첫 번째 대화의 질문");
@@ -22,17 +23,14 @@ test.describe("대화 내역 저장·관리", () => {
     await expect(
       page.getByRole("article", { name: "내 메시지", exact: true }),
     ).toHaveText("첫 번째 대화의 질문");
-    await openSidebarIfMobile(page, isMobile);
+    await openConversationList(page);
     await expect(
-      visibleSidebar(page).getByRole("button", {
-        name: "첫 번째 대화의 질문",
-        exact: true,
-      }),
+      conversationButton(conversationSheet(page), "첫 번째 대화의 질문"),
     ).toHaveAttribute("aria-current", "true");
-    if (isMobile)
-      await page
-        .getByRole("button", { name: "사이드바 닫기", exact: true })
-        .click();
+    await page
+      .getByRole("button", { name: "대화 목록 닫기", exact: true })
+      .click();
+    await expect(conversationSheet(page)).toHaveCount(0);
 
     await sendMessage(page, "이어서 질문");
     await waitForReady(page);
@@ -46,55 +44,51 @@ test.describe("대화 내역 저장·관리", () => {
     ]);
   });
 
-  test("새 채팅, 대화 전환 시 메시지 혼입 없음", async ({
-    chatPage: page,
-    isMobile,
-  }) => {
+  test("새 채팅, 대화 전환 시 메시지 혼입 없음", async ({ chatPage: page }) => {
     await openApp(page);
     await sendMessage(page, "대화 A");
     await waitForReady(page);
 
-    await openSidebarIfMobile(page, isMobile);
-    await visibleSidebar(page)
-      .getByRole("button", { name: "새 채팅", exact: true })
+    // 대화 목록 시트의 "새 대화 시작하기" (헤더의 "새 채팅"은 아래 다른 테스트에서 검증)
+    await openConversationList(page);
+    await conversationSheet(page)
+      .getByRole("button", { name: "새 대화 시작하기", exact: true })
       .click();
+    await expect(conversationSheet(page)).toHaveCount(0);
     await expect(
       page.getByRole("heading", {
-        name: "좋은 대화는 여기서 시작돼요.",
+        name: "오늘 기분은 어때?",
         exact: true,
       }),
     ).toBeVisible();
     await sendMessage(page, "대화 B");
     await waitForReady(page);
 
-    await openSidebarIfMobile(page, isMobile);
-    const sidebar = visibleSidebar(page);
-    // 최근 수정 순: B가 위
+    await openConversationList(page);
+    const sidebar = conversationSheet(page);
+    // 최근 수정 순: B가 위 (카드 텍스트는 제목 + 수정일)
     await expect(sidebar.locator("button[data-conversation-id]")).toHaveText([
-      "대화 B",
-      "대화 A",
+      new RegExp(`^대화 B${CONVERSATION_DATE}$`),
+      new RegExp(`^대화 A${CONVERSATION_DATE}$`),
     ]);
-    await sidebar.getByRole("button", { name: "대화 A", exact: true }).click();
+    await conversationButton(sidebar, "대화 A").click();
     await expect(
       page.getByRole("article", { name: "내 메시지", exact: true }),
     ).toHaveText("대화 A");
-    // 모바일에서는 대화를 선택하면 Drawer가 닫힌다.
-    if (isMobile) {
-      await expect(
-        page.locator("dialog[aria-label='사이드바']"),
-      ).not.toBeVisible();
-    }
+    // 대화를 선택하면 시트가 닫힌다.
+    await expect(
+      page.locator("dialog[aria-label='대화 목록']"),
+    ).not.toBeVisible();
   });
 
   test("제목 수정: Enter 저장, Escape 취소, 공백 무시", async ({
     chatPage: page,
-    isMobile,
   }) => {
     await openApp(page);
     await sendMessage(page, "원래 제목");
     await waitForReady(page);
-    await openSidebarIfMobile(page, isMobile);
-    const sidebar = visibleSidebar(page);
+    await openConversationList(page);
+    const sidebar = conversationSheet(page);
     const more = sidebar.getByRole("button", {
       name: '"원래 제목" 대화 더보기',
     });
@@ -109,9 +103,7 @@ test.describe("대화 내역 저장·관리", () => {
     });
     await titleInput.fill("   ");
     await titleInput.press("Enter");
-    await expect(
-      sidebar.getByRole("button", { name: "원래 제목", exact: true }),
-    ).toBeVisible();
+    await expect(conversationButton(sidebar, "원래 제목")).toBeVisible();
 
     await more.click();
     await sidebar
@@ -119,9 +111,7 @@ test.describe("대화 내역 저장·관리", () => {
       .click();
     await titleInput.fill("취소될 제목");
     await titleInput.press("Escape");
-    await expect(
-      sidebar.getByRole("button", { name: "원래 제목", exact: true }),
-    ).toBeVisible();
+    await expect(conversationButton(sidebar, "원래 제목")).toBeVisible();
 
     await more.click();
     await sidebar
@@ -129,36 +119,30 @@ test.describe("대화 내역 저장·관리", () => {
       .click();
     await titleInput.fill("수정한 제목");
     await titleInput.press("Enter");
-    await expect(
-      sidebar.getByRole("button", { name: "수정한 제목", exact: true }),
-    ).toBeVisible();
+    await expect(conversationButton(sidebar, "수정한 제목")).toBeVisible();
 
     await page.reload();
-    await openSidebarIfMobile(page, isMobile);
+    await openConversationList(page);
     await expect(
-      visibleSidebar(page).getByRole("button", {
-        name: "수정한 제목",
-        exact: true,
-      }),
+      conversationButton(conversationSheet(page), "수정한 제목"),
     ).toBeVisible();
   });
 
   test("삭제 확인 dialog: 취소 유지, 현재 대화 삭제 시 Welcome·빈 상태", async ({
     chatPage: page,
-    isMobile,
   }) => {
     await openApp(page);
     await sendMessage(page, "삭제할 대화");
     await waitForReady(page);
-    await openSidebarIfMobile(page, isMobile);
-    const sidebar = visibleSidebar(page);
+    await openConversationList(page);
+    const sidebar = conversationSheet(page);
 
     await sidebar
       .getByRole("button", { name: '"삭제할 대화" 대화 더보기', exact: true })
       .click();
     await sidebar.getByRole("button", { name: "삭제", exact: true }).click();
     const dialog = page.getByRole("dialog", {
-      name: "대화를 삭제할까요?",
+      name: "정말 지울까?",
       exact: true,
     });
     await expect(dialog).toBeVisible();
@@ -167,9 +151,7 @@ test.describe("대화 내역 저장·관리", () => {
     ).toBeFocused();
     await dialog.getByRole("button", { name: "취소", exact: true }).click();
     await expect(dialog).not.toBeVisible();
-    await expect(
-      sidebar.getByRole("button", { name: "삭제할 대화", exact: true }),
-    ).toBeVisible();
+    await expect(conversationButton(sidebar, "삭제할 대화")).toBeVisible();
 
     await sidebar
       .getByRole("button", { name: '"삭제할 대화" 대화 더보기', exact: true })
@@ -178,25 +160,25 @@ test.describe("대화 내역 저장·관리", () => {
     await dialog.getByRole("button", { name: "삭제", exact: true }).click();
     await expect(
       page.getByRole("heading", {
-        name: "좋은 대화는 여기서 시작돼요.",
+        name: "오늘 기분은 어때?",
         exact: true,
       }),
     ).toBeVisible();
-    await openSidebarIfMobile(page, isMobile);
+    await openConversationList(page);
     await expect(
-      visibleSidebar(page).getByText("아직 대화가 없어요."),
+      conversationSheet(page).getByText("아직 대화가 없어요."),
     ).toBeVisible();
   });
 
   test("응답 생성 중 대화 전환 → 요청 중단, 부분 응답은 중지된 응답으로 저장", async ({
     chatPage: page,
-    isMobile,
   }) => {
     await openApp(page);
     await sendMessage(page, "다른 대화");
     await waitForReady(page);
-    await openSidebarIfMobile(page, isMobile);
-    await visibleSidebar(page)
+    // 헤더의 "새 채팅"
+    await page
+      .getByRole("banner")
       .getByRole("button", { name: "새 채팅", exact: true })
       .click();
 
@@ -205,19 +187,15 @@ test.describe("대화 내역 저장·관리", () => {
     await expect(
       page.getByRole("article", { name: "toki. 응답", exact: true }).last(),
     ).toContainText("느린 응답 조각 2.");
-    await openSidebarIfMobile(page, isMobile);
-    await visibleSidebar(page)
-      .getByRole("button", { name: "다른 대화", exact: true })
-      .click();
+    await openConversationList(page);
+    await conversationButton(conversationSheet(page), "다른 대화").click();
     await expect(
       page.getByRole("article", { name: "내 메시지", exact: true }),
     ).toHaveText("다른 대화");
     expect(await page.evaluate(() => window.__mock.aborted)).toBeGreaterThan(0);
 
-    await openSidebarIfMobile(page, isMobile);
-    await visibleSidebar(page)
-      .getByRole("button", { name: "생성 중 전환", exact: true })
-      .click();
+    await openConversationList(page);
+    await conversationButton(conversationSheet(page), "생성 중 전환").click();
     const answer = page
       .getByRole("article", { name: "toki. 응답", exact: true })
       .last();

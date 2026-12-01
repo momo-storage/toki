@@ -1,4 +1,6 @@
 import {
+  conversationButton,
+  conversationSheet,
   expect,
   openApp,
   sendMessage,
@@ -84,12 +86,21 @@ test.describe("기본 웹 접근성", () => {
     await sendMessage(page, "키보드 대화");
     await waitForReady(page);
 
-    const aside = page.locator("aside");
-    await aside
-      .getByRole("button", { name: "키보드 대화", exact: true })
-      .focus();
+    // 대화 목록 시트를 키보드(Enter)로 연다. 열리면 초점이 시트 안으로 이동한다.
+    const openButton = page.getByRole("button", {
+      name: "대화 목록 열기",
+      exact: true,
+    });
+    await openButton.focus();
+    await page.keyboard.press("Enter");
+    const sheet = conversationSheet(page);
+    await expect(sheet).toBeVisible();
+    await expect(
+      sheet.getByRole("button", { name: "대화 목록 닫기", exact: true }),
+    ).toBeFocused();
+    await conversationButton(sheet, "키보드 대화").focus();
     await page.keyboard.press("Tab");
-    const more = aside.getByRole("button", {
+    const more = sheet.getByRole("button", {
       name: '"키보드 대화" 대화 더보기',
     });
     await expect(more).toBeFocused();
@@ -98,7 +109,7 @@ test.describe("기본 웹 접근성", () => {
     await page.keyboard.press("Enter");
     await expect(more).toHaveAttribute("aria-expanded", "true");
     await expect(
-      aside.getByRole("button", { name: "제목 수정", exact: true }),
+      sheet.getByRole("button", { name: "제목 수정", exact: true }),
     ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(more).toHaveAttribute("aria-expanded", "false");
@@ -106,15 +117,15 @@ test.describe("기본 웹 접근성", () => {
 
     await page.keyboard.press("Enter");
     await expect(
-      aside.getByRole("button", { name: "제목 수정", exact: true }),
+      sheet.getByRole("button", { name: "제목 수정", exact: true }),
     ).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(
-      aside.getByRole("button", { name: "삭제", exact: true }),
+      sheet.getByRole("button", { name: "삭제", exact: true }),
     ).toBeFocused();
     await page.keyboard.press("Enter");
     const dialog = page.getByRole("dialog", {
-      name: "대화를 삭제할까요?",
+      name: "정말 지울까?",
       exact: true,
     });
     await expect(
@@ -129,7 +140,7 @@ test.describe("기본 웹 접근성", () => {
         return (
           !!active &&
           active !== document.body &&
-          !active.closest("dialog[open]:not([aria-label='사이드바'])")
+          !active.closest("dialog[open]:not([aria-label='대화 목록'])")
         );
       });
       expect(focusOutsideDialog).toBe(false);
@@ -138,27 +149,31 @@ test.describe("기본 웹 접근성", () => {
     await expect(dialog).not.toBeVisible();
     // 닫으면 해당 대화의 더보기 버튼으로 초점이 돌아온다.
     await expect(more).toBeFocused();
+    // 시트를 Escape로 닫으면 여는 버튼으로 초점이 돌아온다.
+    await page.keyboard.press("Escape");
+    await expect(sheet).toHaveCount(0);
+    await expect(openButton).toBeFocused();
   });
 
-  test("모바일 Drawer: 초점 이동, 메뉴 Escape는 Drawer를 닫지 않음, Escape 후 초점 복귀", async ({
+  // 대화 목록 시트는 모든 화면 크기에서 사용하므로 데스크톱·모바일 모두 검증한다.
+  test("대화 목록 시트: 초점 이동, 메뉴 Escape는 시트를 닫지 않음, Escape 후 초점 복귀", async ({
     chatPage: page,
-    isMobile,
   }) => {
-    test.skip(!isMobile, "모바일 Drawer 시나리오");
     await openApp(page);
     await sendMessage(page, "드로어 대화");
     await waitForReady(page);
 
     const openButton = page.getByRole("button", {
-      name: "사이드바 열기",
+      name: "대화 목록 열기",
       exact: true,
     });
     await openButton.click();
-    const drawer = page.locator("dialog[aria-label='사이드바']");
+    const drawer = page.locator("dialog[aria-label='대화 목록']");
     await expect(drawer).toBeVisible();
-    await expect(
-      drawer.getByRole("button", { name: "드로어 대화", exact: true }),
-    ).toHaveAttribute("aria-current", "true");
+    await expect(conversationButton(drawer, "드로어 대화")).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
 
     await drawer
       .getByRole("button", { name: '"드로어 대화" 대화 더보기', exact: true })
