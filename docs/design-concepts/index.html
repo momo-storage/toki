@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>toki. 리뉴얼 시안 비교</title>
+    <style>
+      body {
+        margin: 0;
+        font:
+          15px/1.6 system-ui,
+          -apple-system,
+          "Apple SD Gothic Neo",
+          sans-serif;
+        color: #222;
+        background: #f2f2f2;
+      }
+      header {
+        padding: 28px 32px 8px;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 22px;
+      }
+      header p {
+        margin: 0;
+        color: #666;
+      }
+      .controls {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        padding: 12px 32px 0;
+      }
+      .controls button {
+        font: inherit;
+        border: 1px solid #ccc;
+        background: #fff;
+        border-radius: 999px;
+        padding: 6px 14px;
+        cursor: pointer;
+      }
+      .controls button[aria-pressed="true"] {
+        background: #222;
+        color: #fff;
+        border-color: #222;
+      }
+      .grid {
+        display: grid;
+        gap: 28px;
+        padding: 24px 32px 48px;
+      }
+      section {
+        background: #fff;
+        border-radius: 14px;
+        padding: 18px 20px 20px;
+      }
+      section h2 {
+        margin: 0;
+        font-size: 18px;
+      }
+      section h2 a {
+        color: inherit;
+      }
+      .meta {
+        margin: 4px 0 14px;
+        color: #555;
+      }
+      .frames {
+        display: flex;
+        gap: 20px;
+        align-items: flex-start;
+        overflow-x: auto;
+      }
+      .frame {
+        flex-shrink: 0;
+      }
+      .frame span {
+        display: block;
+        font-size: 12px;
+        color: #777;
+        margin-bottom: 6px;
+      }
+      .viewport {
+        overflow: hidden;
+        border: 1px solid #ddd;
+        border-radius: 10px;
+      }
+      .desktop .viewport {
+        width: 720px;
+        height: 450px;
+      }
+      .desktop iframe {
+        width: 1440px;
+        height: 900px;
+        transform: scale(0.5);
+        transform-origin: 0 0;
+        border: 0;
+      }
+      .mobile .viewport {
+        width: 234px;
+        height: 506px;
+      }
+      .mobile iframe {
+        width: 390px;
+        height: 844px;
+        transform: scale(0.6);
+        transform-origin: 0 0;
+        border: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>toki. 리뉴얼 디자인 시안 3종</h1>
+      <p>
+        각 시안은 독립 HTML 파일입니다. 제목 링크로 열면 실제 크기에서 상태
+        전환(Welcome·대화·응답 대기·오류·삭제 팝업)과 메뉴·Drawer를 직접 조작할
+        수 있어요.
+      </p>
+    </header>
+    <div class="controls" role="group" aria-label="미리보기 상태">
+      <button type="button" data-state="welcome">Welcome</button>
+      <button type="button" data-state="chat" aria-pressed="true">대화</button>
+      <button type="button" data-state="waiting">응답 대기</button>
+      <button type="button" data-state="error">오류</button>
+    </div>
+    <div class="grid">
+      <section>
+        <h2><a href="a-diary.html">A. 토키의 교환일기</a></h2>
+        <p class="meta">
+          노트 표지 사이드바와 다이어리 페이지. 손글씨 제목(Gaegu), 포스트잇
+          메시지, 마스킹테이프, 모눈종이 코드 메모, 스티커 마스코트.
+        </p>
+        <div class="frames">
+          <div class="frame desktop">
+            <span>1440×900</span>
+            <div class="viewport">
+              <iframe
+                title="시안 A 데스크톱"
+                src="a-diary.html?embed#chat"
+              ></iframe>
+            </div>
+          </div>
+          <div class="frame mobile">
+            <span>390×844</span>
+            <div class="viewport">
+              <iframe
+                title="시안 A 모바일"
+                src="a-diary.html?embed#chat"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2><a href="b-mallang.html">B. 말랑 토키</a></h2>
+        <p class="meta">
+          사이드바 없이 떠 있는 알약형 헤더와 하단 입력 독. 통통한 제목(Jua),
+          클레이 질감 컴포넌트, 양쪽 말풍선, 입체 마스코트, 누르면 말랑하게
+          눌리는 버튼.
+        </p>
+        <div class="frames">
+          <div class="frame desktop">
+            <span>1440×900</span>
+            <div class="viewport">
+              <iframe
+                title="시안 B 데스크톱"
+                src="b-mallang.html?embed#chat"
+              ></iframe>
+            </div>
+          </div>
+          <div class="frame mobile">
+            <span>390×844</span>
+            <div class="viewport">
+              <iframe
+                title="시안 B 모바일"
+                src="b-mallang.html?embed#chat"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section>
+        <h2><a href="c-zakka.html">C. 토키 잡화점</a></h2>
+        <p class="meta">
+          아이콘 레일, 편지형 대화, 영수증형 대화 내역의 3단 구성. 가벼운
+          본문(IBM Plex Sans KR) + 둥근 로고(Zen Maru Gothic), 가격표 추천 질문,
+          도장 버튼, 선 드로잉 마스코트.
+        </p>
+        <div class="frames">
+          <div class="frame desktop">
+            <span>1440×900</span>
+            <div class="viewport">
+              <iframe
+                title="시안 C 데스크톱"
+                src="c-zakka.html?embed#chat"
+              ></iframe>
+            </div>
+          </div>
+          <div class="frame mobile">
+            <span>390×844</span>
+            <div class="viewport">
+              <iframe
+                title="시안 C 모바일"
+                src="c-zakka.html?embed#chat"
+              ></iframe>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <script>
+      // file:// 에서는 iframe 내부에 직접 접근할 수 없어 URL 해시로 상태를 전달한다.
+      const frames = document.querySelectorAll("iframe");
+      document.querySelectorAll("[data-state]").forEach((b) =>
+        b.addEventListener("click", () => {
+          document
+            .querySelectorAll("[data-state]")
+            .forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+          frames.forEach((f) => {
+            f.src = f.src.split("#")[0] + "#" + b.dataset.state;
+          });
+        }),
+      );
+    </script>
+  </body>
+</html>
