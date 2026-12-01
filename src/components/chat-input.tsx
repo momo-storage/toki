@@ -104,7 +104,7 @@ export function ChatInput({
           )}
         </button>
       </div>
-      <p className="mt-2 text-center text-xs text-balance break-keep text-muted">
+      <p className="mt-2 px-1 text-xs text-pretty break-keep text-muted">
         메시지는 Google Gemini API로 전송되며, 서비스 개선에 사용될 수 있어요.
         개인정보 및 민감정보는 입력하지 마세요. AI 답변은 정확하지 않을 수
         있어요.

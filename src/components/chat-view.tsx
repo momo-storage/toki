@@ -8,21 +8,21 @@ import {
   type ChatStatus,
   type UIMessage,
 } from "ai";
-import { BookOpen, Code, Lightbulb, Mail, type LucideIcon } from "lucide-react";
 import { ChatInput } from "@/components/chat-input";
 import { useConversations } from "@/components/conversation-provider";
-import { Logo } from "@/components/logo";
+import { BrandMark } from "@/components/logo";
 import { MessageList } from "@/components/message-list";
 import { MAX_MESSAGES } from "@/lib/chat-limits";
 
 // 서버 Route Handler(/api/chat)로 요청한다. API Key는 서버에서만 사용한다.
 const chatTransport = new DefaultChatTransport({ api: "/api/chat" });
 
-const SUGGESTIONS: { icon: LucideIcon; text: string }[] = [
-  { icon: Lightbulb, text: "새로운 아이디어를 제안해 줘" },
-  { icon: BookOpen, text: "복잡한 개념을 쉽게 설명해 줘" },
-  { icon: Mail, text: "업무용 이메일을 작성해 줘" },
-  { icon: Code, text: "코드를 작성하고 개선해 줘" },
+// 선택하면 그대로 보낼 수 있는 구체적인 질문 (360px에서도 한 줄에 들어가는 길이)
+const SUGGESTIONS = [
+  "회의 일정 변경 메일을 정중하게 써 줘",
+  "useEffect와 useLayoutEffect 차이 알려 줘",
+  "제주 1박 2일 여행 일정을 짜 줘",
+  "4주 러닝 입문 계획을 세워 줘",
 ];
 
 // 스크린 리더용 응답 상태 안내 문구. 스트리밍 텍스트 자체는 낭독하지 않는다.
@@ -198,8 +198,16 @@ export function ChatView() {
     void regenerate();
   };
 
+  // 빈 상태(Welcome)에서는 인사말·입력창·추천 질문을 화면 가운데에 함께 두고,
+  // 메시지가 생기면 입력창을 하단에 둔다.
+  // 입력창이 다시 마운트되지 않도록(입력값·초점 유지) 자식 순서를 고정하고 className만 바꾼다.
+  // (본문 → 상태 안내 → 입력 영역 → 추천 질문)
+  const isWelcome = isLoaded && messages.length === 0;
+
   return (
-    <div className="flex h-full flex-col">
+    <div
+      className={`relative flex h-full flex-col ${isWelcome ? "overflow-y-auto" : ""}`}
+    >
       {messages.length > 0 ? (
         <MessageList
           messages={messages}
@@ -214,41 +222,17 @@ export function ChatView() {
         // (새로고침 시 이전 대화가 열리기 전에 Welcome이 잠깐 보이는 현상 방지, 서버 렌더링도 동일)
         <div className="min-h-0 flex-1" />
       ) : (
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <section
-            aria-labelledby="welcome-heading"
-            className="mx-auto flex min-h-full w-full max-w-chat flex-col items-center justify-center px-4 py-8 text-center sm:py-10"
-          >
-            <Logo size="lg" />
-            <h1
-              id="welcome-heading"
-              className="mt-4 text-2xl font-bold sm:mt-6"
-            >
-              무엇을 도와드릴까요?
-            </h1>
-            <p className="mt-2 text-muted">Good conversations start here.</p>
-
-            <ul
-              aria-label="추천 질문"
-              className="mt-8 grid w-full gap-2 sm:mt-10 sm:grid-cols-2"
-            >
-              {SUGGESTIONS.map(({ icon: Icon, text }) => (
-                <li key={text}>
-                  <button
-                    type="button"
-                    onClick={() => handleSelectSuggestion(text)}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-control border border-border px-4 py-3 text-left text-sm transition-[color,background-color] hover:bg-surface active:bg-surface"
-                  >
-                    <Icon
-                      className="size-5 shrink-0 text-primary"
-                      aria-hidden="true"
-                    />
-                    {text}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+        // mt-auto + 추천 질문의 mb-auto로 묶음 전체를 세로 가운데에 둔다.
+        // 화면보다 길어지면 위쪽이 잘리지 않고 스크롤된다. (justify-center와의 차이)
+        <div className="mx-auto mt-auto w-full max-w-chat shrink-0 px-4 pt-6 sm:pt-10">
+          <BrandMark className="size-8 sm:size-10" />
+          <h1 className="mt-4 text-2xl font-bold break-keep sm:mt-5 sm:text-display">
+            좋은 대화는 여기서 시작돼요
+            <span className="text-primary">.</span>
+          </h1>
+          <p className="mt-1 text-muted sm:mt-2">
+            Good conversations start here.
+          </p>
         </div>
       )}
 
@@ -256,7 +240,9 @@ export function ChatView() {
         {getStatusMessage(status, stoppedMessageIds, messages.at(-1))}
       </p>
 
-      <div className="mx-auto w-full max-w-chat shrink-0 px-4 pb-4">
+      <div
+        className={`mx-auto w-full max-w-chat shrink-0 px-4 ${isWelcome ? "pt-6 sm:pt-8" : "pb-4"}`}
+      >
         {storageError && (
           <p
             role="status"
@@ -280,6 +266,33 @@ export function ChatView() {
           submitDisabled={isLimitReached}
         />
       </div>
+
+      {isWelcome && (
+        <div className="mx-auto mb-auto w-full max-w-chat shrink-0 px-4 pt-6 pb-6 sm:pt-8 sm:pb-10">
+          <h2
+            id="suggestions-heading"
+            className="text-sm font-medium text-muted"
+          >
+            이렇게 시작해 보세요
+          </h2>
+          <ul
+            aria-labelledby="suggestions-heading"
+            className="mt-2 divide-y divide-border border-t border-border"
+          >
+            {SUGGESTIONS.map((text) => (
+              <li key={text}>
+                <button
+                  type="button"
+                  onClick={() => handleSelectSuggestion(text)}
+                  className="w-full cursor-pointer py-3 text-left transition-[color,background-color] hover:text-primary active:text-primary-hover"
+                >
+                  {text}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

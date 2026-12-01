@@ -59,7 +59,10 @@ test.describe("대화 내역 저장·관리", () => {
       .getByRole("button", { name: "새 채팅", exact: true })
       .click();
     await expect(
-      page.getByRole("heading", { name: "무엇을 도와드릴까요?", exact: true }),
+      page.getByRole("heading", {
+        name: "좋은 대화는 여기서 시작돼요.",
+        exact: true,
+      }),
     ).toBeVisible();
     await sendMessage(page, "대화 B");
     await waitForReady(page);
@@ -174,7 +177,10 @@ test.describe("대화 내역 저장·관리", () => {
     await sidebar.getByRole("button", { name: "삭제", exact: true }).click();
     await dialog.getByRole("button", { name: "삭제", exact: true }).click();
     await expect(
-      page.getByRole("heading", { name: "무엇을 도와드릴까요?", exact: true }),
+      page.getByRole("heading", {
+        name: "좋은 대화는 여기서 시작돼요.",
+        exact: true,
+      }),
     ).toBeVisible();
     await openSidebarIfMobile(page, isMobile);
     await expect(

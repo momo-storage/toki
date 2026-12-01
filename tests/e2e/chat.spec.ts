@@ -17,7 +17,7 @@ test.describe("채팅 핵심 기능", () => {
 
     // 전송 직후: Welcome 숨김, 입력창 비움, 응답 중지 버튼
     await expect(
-      page.getByRole("list", { name: "추천 질문", exact: true }),
+      page.getByRole("list", { name: "이렇게 시작해 보세요", exact: true }),
     ).toHaveCount(0);
     await expect(
       page.getByRole("textbox", { name: "메시지 입력", exact: true }),

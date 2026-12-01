@@ -209,7 +209,10 @@ export async function openApp(page: Page) {
   // 불러오기가 끝나면 Welcome 또는 대화 목록이 표시된다.
   await expect(
     page
-      .getByRole("heading", { name: "무엇을 도와드릴까요?", exact: true })
+      .getByRole("heading", {
+        name: "좋은 대화는 여기서 시작돼요.",
+        exact: true,
+      })
       .or(page.getByRole("heading", { name: "대화", exact: true })),
   ).toBeAttached();
 }
