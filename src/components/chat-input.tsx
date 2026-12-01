@@ -74,7 +74,7 @@ export function ChatInput({
         submit();
       }}
     >
-      <div className="flex items-end gap-2 rounded-panel border border-border bg-white p-2 pl-4 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-primary">
+      <div className="flex items-end gap-2 rounded-panel border border-border bg-surface p-2 pl-4 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-primary">
         <label htmlFor={textareaId} className="sr-only">
           메시지 입력
         </label>

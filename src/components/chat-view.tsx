@@ -237,7 +237,7 @@ export function ChatView() {
                   <button
                     type="button"
                     onClick={() => handleSelectSuggestion(text)}
-                    className="flex w-full cursor-pointer items-center gap-3 rounded-control border border-border px-4 py-3 text-left text-sm transition-[color,background-color] hover:bg-white active:bg-white"
+                    className="flex w-full cursor-pointer items-center gap-3 rounded-control border border-border px-4 py-3 text-left text-sm transition-[color,background-color] hover:bg-surface active:bg-surface"
                   >
                     <Icon
                       className="size-5 shrink-0 text-primary"

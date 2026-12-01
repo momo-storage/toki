@@ -173,7 +173,7 @@ export function Sidebar({
                       }
                       finishEditing(id, true);
                     }}
-                    className="w-full rounded-control bg-white px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded-control bg-surface px-3 py-2 text-sm text-foreground"
                   />
                 </li>
               );
@@ -224,7 +224,7 @@ export function Sidebar({
                         closeMenu(id);
                       }
                     }}
-                    className="mt-1 mb-2 flex flex-col gap-0.5 rounded-control bg-white p-1"
+                    className="mt-1 mb-2 flex flex-col gap-0.5 rounded-control bg-surface p-1"
                   >
                     <button
                       type="button"

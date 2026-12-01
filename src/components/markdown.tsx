@@ -15,7 +15,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
   const text = String(code.children ?? "").replace(/\n$/, "");
 
   return (
-    <div className="my-4 overflow-hidden rounded-control border border-border bg-white">
+    <div className="my-4 overflow-hidden rounded-control border border-border bg-surface">
       <div className="flex items-center justify-between border-b border-border py-1 pr-1 pl-4">
         <span className="font-mono text-xs text-muted">
           {language ?? "code"}
@@ -68,7 +68,7 @@ const components: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="border-b border-border bg-white px-3 py-2 text-left font-semibold whitespace-nowrap">
+    <th className="border-b border-border bg-surface px-3 py-2 text-left font-semibold whitespace-nowrap">
       {children}
     </th>
   ),
@@ -80,7 +80,7 @@ const components: Components = {
   pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
   // 인라인 코드 (코드 블록의 code는 CodeBlock에서 직접 렌더링한다)
   code: ({ children }) => (
-    <code className="rounded border border-border bg-white px-1.5 py-0.5 font-mono text-sm">
+    <code className="rounded border border-border bg-surface px-1.5 py-0.5 font-mono text-sm">
       {children}
     </code>
   ),

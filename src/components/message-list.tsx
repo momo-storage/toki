@@ -207,7 +207,7 @@ export function MessageList({
         )}
 
         {status === "error" && (
-          <div className="flex flex-col items-start gap-3 rounded-control border border-border bg-white p-4 sm:flex-row sm:items-center">
+          <div className="flex flex-col items-start gap-3 rounded-control border border-border bg-surface p-4 sm:flex-row sm:items-center">
             <p className="flex flex-1 items-center gap-2">
               <CircleAlert
                 className="size-5 shrink-0 text-primary"

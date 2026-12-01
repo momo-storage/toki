@@ -2,13 +2,17 @@
 
 /*
  * 디자인 토큰
- * - background / sidebar / primary / primary-hover: 확정된 브랜드 컬러 (임의 변경 금지)
+ * - background / sidebar / primary: 확정된 브랜드 컬러 (임의 변경 금지)
  * - primary: 주요 버튼 배경, 초점 링, 포인트 요소. 버튼 텍스트는 흰색
- * - primary-hover: 주요 버튼 hover/active 배경. 버튼 텍스트는 흰색 유지
+ * - primary-hover: 주요 버튼 hover/active 배경. primary에 foreground를 섞어 어둡게 만든다.
+ *   버튼 텍스트는 흰색 유지
  * - sidebar-hover / sidebar-active: 사이드바 항목의 hover·선택 배경.
  *   별도 색상을 추가하지 않고 sidebar에 primary를 섞어 만든다.
  * - foreground: 기본 텍스트, muted: 보조 텍스트, border: 구분선
  * - user-message: 사용자 메시지 말풍선 배경
+ * - surface: 페이지 위에 놓이는 흰 표면 (입력창, 표 헤더, 팝업, 보조 버튼)
+ * - danger: 삭제 등 되돌릴 수 없는 동작과 오류 표시
+ * - code: 코드 블록·인라인 코드 배경 (background에 foreground를 섞어 만든다)
  */
 @theme {
   --color-background: #f6f1f1;
@@ -26,16 +30,50 @@
   /* 사이드바 배경 위 보조 텍스트·더보기 아이콘 (사이드바·Drawer 전용) */
   --color-sidebar-muted: #1b365d;
   --color-primary: #146c94;
-  --color-primary-hover: #19a7ce;
+  /* primary를 어둡게 한 hover 색 (#165F81). 흰 텍스트 대비 7.03:1 */
+  --color-primary-hover: color-mix(
+    in srgb,
+    var(--color-primary),
+    var(--color-foreground) 20%
+  );
   --color-foreground: #1f2937;
   --color-muted: #64748b;
   --color-border: #d1dde3;
   --color-user-message: #d6e7ef;
+  --color-surface: #ffffff;
+  /* 흰 텍스트 대비 6.57:1, background 위 텍스트 대비 5.88:1 */
+  --color-danger: #b42318;
+  /* #EBE7E8. foreground 텍스트 대비 11.97:1 */
+  --color-code: color-mix(
+    in srgb,
+    var(--color-background),
+    var(--color-foreground) 5%
+  );
 
   --font-sans:
     "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     system-ui, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic",
     sans-serif;
+  /* 코드 안의 한글(주석 등)은 Pretendard로 표시한다. */
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Consolas, "Pretendard Variable",
+    Pretendard, monospace;
+
+  /*
+   * 타입 스케일: 큰 제목에만 별도 토큰을 두고, 나머지는 Tailwind 기본 크기를 사용한다.
+   * - display (32px): Welcome 제목
+   * - title (22px): 마크다운 1단계 제목
+   * - heading (18px): 마크다운 2단계 제목, 팝업 제목
+   * - 본문 text-base + leading-7 (16/28), 보조 text-sm (14), 캡션 text-xs (12)
+   */
+  --text-display: 2rem;
+  --text-display--line-height: 1.25;
+  --text-display--letter-spacing: -0.02em;
+  --text-title: 1.375rem;
+  --text-title--line-height: 1.4;
+  --text-title--letter-spacing: -0.01em;
+  --text-heading: 1.125rem;
+  --text-heading--line-height: 1.5;
 
   /* 레이아웃 크기: w-sidebar, h-header, max-w-chat 형태로 사용 */
   --spacing-sidebar: 17rem;
@@ -72,4 +110,9 @@
 /* 주요 동작 버튼 (새 채팅, 메시지 전송 등). 비활성 상태에서는 hover 효과를 적용하지 않는다. */
 @utility button-primary {
   @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-control bg-primary px-4 font-medium text-white transition-[color,background-color] enabled:hover:bg-primary-hover enabled:active:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40;
+}
+
+/* 보조 동작 버튼 (취소, 다시 시도, 사이드바 새 채팅 등). 흰 표면 + primary 텍스트 */
+@utility button-secondary {
+  @apply inline-flex h-10 cursor-pointer items-center justify-center gap-2 rounded-control border border-border bg-surface px-4 font-medium text-primary transition-[color,background-color,border-color] enabled:hover:border-primary enabled:hover:text-primary-hover enabled:active:bg-code disabled:cursor-not-allowed disabled:opacity-40;
 }
