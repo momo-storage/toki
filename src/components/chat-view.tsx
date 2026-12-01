@@ -10,19 +10,92 @@ import {
 } from "ai";
 import { ChatInput } from "@/components/chat-input";
 import { useConversations } from "@/components/conversation-provider";
-import { BrandMark } from "@/components/logo";
+import { Mascot } from "@/components/logo";
 import { MessageList } from "@/components/message-list";
 import { MAX_MESSAGES } from "@/lib/chat-limits";
 
 // 서버 Route Handler(/api/chat)로 요청한다. API Key는 서버에서만 사용한다.
 const chatTransport = new DefaultChatTransport({ api: "/api/chat" });
 
-// 선택하면 그대로 보낼 수 있는 구체적인 질문 (360px에서도 한 줄에 들어가는 길이)
+// 추천 질문 아이콘 (말랑 토키 전용 채색 아이콘)
+function GiftIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
+      <rect x="4" y="10" width="16" height="10" rx="3" fill="#ff917c" />
+      <rect x="3" y="7" width="18" height="5" rx="2.5" fill="#ffb3a1" />
+      <path d="M12 7v13" stroke="#fff" strokeWidth="2.4" />
+      <path
+        d="M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0"
+        fill="none"
+        stroke="#ff917c"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+function UmbrellaIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
+      <path
+        d="M3 12.5a9 9 0 0 1 18 0c-1.5-1.2-3-1.2-4.5 0-1.5-1.2-3-1.2-4.5 0-1.5-1.2-3-1.2-4.5 0-1.5-1.2-3-1.2-4.5 0z"
+        fill="#8e7ff5"
+      />
+      <path
+        d="M12 12.5v5.5a2 2 0 0 1-4 0"
+        fill="none"
+        stroke="#7a6fd6"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+function BulbIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
+      <path
+        d="M12 3a6.5 6.5 0 0 0-4 11.6V17h8v-2.4A6.5 6.5 0 0 0 12 3z"
+        fill="#ffd23f"
+      />
+      <rect x="9" y="18.5" width="6" height="2.5" rx="1.25" fill="#d9b73a" />
+      <path
+        d="M10 10.5l2 2 2-2"
+        fill="none"
+        stroke="#d9b73a"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+function ShoeIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-6">
+      <path
+        d="M3 16c0-5 2-9 5-9l2 4c3 1 7 1 9 3 1.5 1.5 1.5 4 0 4H5a2 2 0 0 1-2-2z"
+        fill="#3fbf8f"
+      />
+      <path d="M3.5 17.5h17" stroke="#fff" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+// 선택하면 그대로 보낼 수 있는 구체적인 질문
 const SUGGESTIONS = [
-  "회의 일정 변경 메일을 정중하게 써 줘",
-  "useEffect와 useLayoutEffect 차이 알려 줘",
-  "제주 1박 2일 여행 일정을 짜 줘",
-  "4주 러닝 입문 계획을 세워 줘",
+  {
+    Icon: GiftIcon,
+    bg: "bg-peach",
+    text: "친구 생일 축하 메시지를 다정하게 써 줘",
+  },
+  {
+    Icon: UmbrellaIcon,
+    bg: "bg-lilac",
+    text: "비 오는 날 집에서 할 일 추천해 줘",
+  },
+  { Icon: BulbIcon, bg: "bg-lemon", text: "useEffect를 쉬운 비유로 설명해 줘" },
+  { Icon: ShoeIcon, bg: "bg-mint", text: "4주 러닝 입문 계획을 세워 줘" },
 ];
 
 // 스크린 리더용 응답 상태 안내 문구. 스트리밍 텍스트 자체는 낭독하지 않는다.
@@ -198,16 +271,8 @@ export function ChatView() {
     void regenerate();
   };
 
-  // 빈 상태(Welcome)에서는 인사말·입력창·추천 질문을 화면 가운데에 함께 두고,
-  // 메시지가 생기면 입력창을 하단에 둔다.
-  // 입력창이 다시 마운트되지 않도록(입력값·초점 유지) 자식 순서를 고정하고 className만 바꾼다.
-  // (본문 → 상태 안내 → 입력 영역 → 추천 질문)
-  const isWelcome = isLoaded && messages.length === 0;
-
   return (
-    <div
-      className={`relative flex h-full flex-col ${isWelcome ? "overflow-y-auto" : ""}`}
-    >
+    <div className="flex h-full flex-col">
       {messages.length > 0 ? (
         <MessageList
           messages={messages}
@@ -222,17 +287,52 @@ export function ChatView() {
         // (새로고침 시 이전 대화가 열리기 전에 Welcome이 잠깐 보이는 현상 방지, 서버 렌더링도 동일)
         <div className="min-h-0 flex-1" />
       ) : (
-        // mt-auto + 추천 질문의 mb-auto로 묶음 전체를 세로 가운데에 둔다.
-        // 화면보다 길어지면 위쪽이 잘리지 않고 스크롤된다. (justify-center와의 차이)
-        <div className="mx-auto mt-auto w-full max-w-chat shrink-0 px-4 pt-6 sm:pt-10">
-          <BrandMark className="size-8 sm:size-10" />
-          <h1 className="mt-4 text-2xl font-bold break-keep sm:mt-5 sm:text-display">
-            좋은 대화는 여기서 시작돼요
-            <span className="text-primary">.</span>
-          </h1>
-          <p className="mt-1 text-muted sm:mt-2">
-            Good conversations start here.
-          </p>
+        <div className="min-h-0 flex-1 overflow-y-auto">
+          <section
+            aria-labelledby="welcome-heading"
+            className="mx-auto w-full max-w-chat px-3.5 pt-[3vh] pb-6 text-center sm:px-5 short:pb-3"
+          >
+            <div className="relative inline-block">
+              <Mascot className="size-32 sm:size-[168px] short:size-20" />
+              <span
+                aria-hidden="true"
+                className="absolute top-2 left-[70%] rounded-[18px_18px_18px_6px] bg-surface px-3.5 py-1.5 font-display text-[15px] whitespace-nowrap shadow-clay-sm motion-safe:animate-float sm:left-[82%] sm:text-[17px]"
+              >
+                안녕! 나는 토키야
+              </span>
+            </div>
+            <h1
+              id="welcome-heading"
+              className="mt-1.5 font-display text-[32px] leading-[1.2] sm:text-[42px] short:text-[28px]"
+            >
+              오늘 기분은 어때?
+            </h1>
+            <p className="mt-1 font-latin font-medium text-muted short:text-sm">
+              Good conversations start here.
+            </p>
+
+            <ul
+              aria-label="추천 질문"
+              className="mt-[22px] grid gap-2.5 text-left sm:mt-[30px] sm:grid-cols-2 sm:gap-3.5 short:mt-3 short:gap-2"
+            >
+              {SUGGESTIONS.map(({ Icon, bg, text }) => (
+                <li key={text}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectSuggestion(text)}
+                    className="flex w-full squish items-center gap-3 rounded-bubble bg-surface px-3.5 py-2.5 text-[15px] leading-[1.45] font-medium shadow-clay sm:px-4 sm:py-3.5 short:py-1.5"
+                  >
+                    <span
+                      className={`grid size-[38px] shrink-0 place-items-center rounded-[14px] shadow-[inset_0_-3px_0_rgb(46_49_80/0.07)] sm:size-11 sm:rounded-2xl short:size-8 short:rounded-xl ${bg}`}
+                    >
+                      <Icon />
+                    </span>
+                    {text}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         </div>
       )}
 
@@ -240,9 +340,8 @@ export function ChatView() {
         {getStatusMessage(status, stoppedMessageIds, messages.at(-1))}
       </p>
 
-      <div
-        className={`mx-auto w-full max-w-chat shrink-0 px-4 ${isWelcome ? "pt-6 sm:pt-8" : "pb-4"}`}
-      >
+      {/* 하단 입력 독 */}
+      <div className="mx-auto w-full max-w-chat shrink-0 px-3 pt-1 pb-2.5 sm:px-5 sm:pb-3.5">
         {storageError && (
           <p
             role="status"
@@ -266,33 +365,6 @@ export function ChatView() {
           submitDisabled={isLimitReached}
         />
       </div>
-
-      {isWelcome && (
-        <div className="mx-auto mb-auto w-full max-w-chat shrink-0 px-4 pt-6 pb-6 sm:pt-8 sm:pb-10">
-          <h2
-            id="suggestions-heading"
-            className="text-sm font-medium text-muted"
-          >
-            이렇게 시작해 보세요
-          </h2>
-          <ul
-            aria-labelledby="suggestions-heading"
-            className="mt-2 divide-y divide-border border-t border-border"
-          >
-            {SUGGESTIONS.map((text) => (
-              <li key={text}>
-                <button
-                  type="button"
-                  onClick={() => handleSelectSuggestion(text)}
-                  className="w-full cursor-pointer py-3 text-left transition-[color,background-color] hover:text-primary active:text-primary-hover"
-                >
-                  {text}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

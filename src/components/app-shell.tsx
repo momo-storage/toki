@@ -2,7 +2,6 @@
 
 import {
   Fragment,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -10,20 +9,45 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { Menu, PanelLeft, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useConversations } from "@/components/conversation-provider";
-import { Logo } from "@/components/logo";
+import { Logo, Mascot } from "@/components/logo";
 import { Sidebar } from "@/components/sidebar";
 
-// Tailwind lg 브레이크포인트(64rem = 1024px)와 동일한 기준
-const DESKTOP_QUERY = "(min-width: 64rem)";
+// 대화 목록 열기 아이콘: 길이와 진하기가 다른 세 줄 (말랑 토키 전용)
+function ListIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5">
+      <rect x="4" y="5" width="16" height="4" rx="2" fill="currentColor" />
+      <rect
+        x="4"
+        y="11"
+        width="11"
+        height="4"
+        rx="2"
+        fill="currentColor"
+        opacity=".55"
+      />
+      <rect
+        x="4"
+        y="17"
+        width="14"
+        height="3"
+        rx="1.5"
+        fill="currentColor"
+        opacity=".3"
+      />
+    </svg>
+  );
+}
 
-// 사이드바 열림 상태와 Drawer 동작이 필요하므로 Client Component로 둔다.
+// 대화 목록 시트와 삭제 확인 dialog 동작이 필요하므로 Client Component로 둔다.
 // 페이지 콘텐츠(children)는 Server Component로 유지된다.
+// 대화 목록은 모든 화면 크기에서 왼쪽 시트(dialog)로 연다. (상시 사이드바 없음)
 export function AppShell({ children }: { children: ReactNode }) {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const {
     conversations,
+    currentConversation,
     currentConversationId,
     isLoaded,
     sessionKey,
@@ -36,7 +60,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pendingDelete = conversations.find((c) => c.id === pendingDeleteId);
   const drawerRef = useRef<HTMLDialogElement>(null);
   const deleteDialogRef = useRef<HTMLDialogElement>(null);
-  const desktopSidebarId = useId();
   const deleteTitleId = useId();
 
   // dialog를 닫을 때 연 요소로 초점을 되돌린다.
@@ -64,16 +87,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     drawerRef.current?.showModal();
   };
   const closeDrawer = () => drawerRef.current?.close();
-
-  // Drawer가 열린 상태로 데스크톱 너비가 되면 Drawer를 닫는다.
-  useEffect(() => {
-    const media = window.matchMedia(DESKTOP_QUERY);
-    const handleChange = (event: MediaQueryListEvent) => {
-      if (event.matches) drawerRef.current?.close();
-    };
-    media.addEventListener("change", handleChange);
-    return () => media.removeEventListener("change", handleChange);
-  }, []);
 
   const handleSelectConversation = (id: string) => {
     selectConversation(id);
@@ -120,87 +133,81 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-dvh flex-col overflow-hidden">
       <a
         href="#main-content"
-        className="sr-only rounded-control bg-primary px-4 py-2 font-medium text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
+        className="sr-only rounded-full bg-soda px-4 py-2 font-display text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50"
       >
         본문으로 건너뛰기
       </a>
 
-      {/* 데스크톱 사이드바 (1024px 이상) */}
-      <aside
-        id={desktopSidebarId}
-        aria-label="사이드바"
-        className={`w-sidebar shrink-0 ${isSidebarOpen ? "hidden lg:block" : "hidden"}`}
-      >
-        <Sidebar {...sidebarProps} />
-      </aside>
+      {/* 떠 있는 알약형 헤더: 대화 목록 열기 · 워드마크 · (대화 제목) · 새 채팅 */}
+      <header className="flex shrink-0 justify-center px-4 pt-3.5 pb-1.5">
+        <div className="flex min-w-0 items-center gap-1.5 rounded-full bg-surface p-1.5 shadow-clay-sm">
+          <button
+            type="button"
+            className="button-round"
+            aria-label="대화 목록 열기"
+            aria-haspopup="dialog"
+            onClick={openDrawer}
+          >
+            <ListIcon />
+          </button>
+          <span className="px-3">
+            <Logo />
+          </span>
+          {currentConversation && (
+            <span className="hidden max-w-[34vw] truncate pr-2.5 font-display text-base text-muted sm:block">
+              {currentConversation.title}
+            </span>
+          )}
+          <button
+            type="button"
+            className="button-round-primary"
+            aria-label="새 채팅"
+            onClick={handleNewChat}
+          >
+            <Plus className="size-[18px]" strokeWidth={3} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
 
-      {/* 모바일·태블릿 Drawer (1024px 미만) */}
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="min-h-0 flex-1 overflow-y-auto outline-none"
+      >
+        <Fragment key={sessionKey}>{children}</Fragment>
+      </main>
+
+      {/* 대화 목록 시트 (모든 화면 크기) */}
       {/* showModal()로 열어 초점 가두기, Esc 닫기, 배경 비활성화를 브라우저 기본 동작으로 처리한다. */}
       <dialog
         ref={drawerRef}
         onClose={(event) =>
           restoreFocus(drawerReturnFocusRef, event.currentTarget)
         }
-        aria-label="사이드바"
+        aria-label="대화 목록"
         onClick={(event) => {
-          // Drawer 바깥(::backdrop) 클릭 시 닫기
+          // 시트 바깥(::backdrop) 클릭 시 닫기
           if (event.target === event.currentTarget) closeDrawer();
         }}
-        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-sidebar max-w-[calc(100vw-3rem)] -translate-x-full overflow-hidden rounded-r-panel border-0 p-0 text-foreground shadow-panel transition-[translate,display,overlay] transition-discrete duration-200 ease-out backdrop:bg-foreground/40 open:translate-x-0 motion-reduce:transition-none lg:hidden starting:open:-translate-x-full"
+        className="fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-2.5rem))] max-w-none overflow-hidden rounded-r-sheet border-0 bg-background p-0 text-foreground backdrop:bg-foreground/30 open:animate-sheet-in"
       >
         <Sidebar
           {...sidebarProps}
           headerAction={
             <button
               type="button"
-              className="button-icon"
-              aria-label="사이드바 닫기"
+              className="button-round bg-surface shadow-clay-sm"
+              aria-label="대화 목록 닫기"
               onClick={closeDrawer}
             >
-              <X className="size-5" aria-hidden="true" />
+              <X className="size-[18px]" strokeWidth={2.6} aria-hidden="true" />
             </button>
           }
         />
       </dialog>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-header shrink-0 items-center gap-1 px-2">
-          <button
-            type="button"
-            className="button-icon lg:hidden"
-            aria-label="사이드바 열기"
-            aria-haspopup="dialog"
-            onClick={openDrawer}
-          >
-            <Menu className="size-5" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="button-icon hidden lg:inline-flex"
-            aria-label="사이드바"
-            aria-expanded={isSidebarOpen}
-            aria-controls={desktopSidebarId}
-            onClick={() => setIsSidebarOpen((open) => !open)}
-          >
-            <PanelLeft className="size-5" aria-hidden="true" />
-          </button>
-          {/* 사이드바의 브랜드 영역이 보이지 않을 때만 Header에 서비스명 표시 */}
-          <div className={`pl-1 ${isSidebarOpen ? "lg:hidden" : ""}`}>
-            <Logo />
-          </div>
-        </header>
-
-        <main
-          id="main-content"
-          tabIndex={-1}
-          className="min-h-0 flex-1 overflow-y-auto outline-none"
-        >
-          <Fragment key={sessionKey}>{children}</Fragment>
-        </main>
-      </div>
 
       <dialog
         ref={deleteDialogRef}
@@ -209,30 +216,31 @@ export function AppShell({ children }: { children: ReactNode }) {
           setPendingDeleteId(null);
           restoreFocus(deleteReturnFocusRef, event.currentTarget);
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-panel border-0 bg-background p-6 text-foreground shadow-panel backdrop:bg-foreground/40"
+        className="m-auto w-[min(21.25rem,calc(100vw-2.5rem))] rounded-[30px] border-0 bg-surface p-6 text-center text-foreground shadow-[0_8px_0_var(--color-clay)] backdrop:bg-foreground/30"
       >
-        <h2 id={deleteTitleId} className="text-lg font-bold">
-          대화를 삭제할까요?
+        <Mascot className="mx-auto size-[72px]" />
+        <h2 id={deleteTitleId} className="mt-2 font-display text-[25px]">
+          정말 지울까?
         </h2>
-        <p className="mt-2 text-sm break-keep text-muted">
+        <p className="mt-1 text-[14.5px] break-keep text-muted">
           <span className="font-semibold wrap-anywhere text-foreground">
             {pendingDelete?.title}
           </span>{" "}
           대화가 삭제되며 복구할 수 없어요.
         </p>
-        <div className="mt-6 flex justify-end gap-2">
+        <div className="mt-5 flex justify-center gap-2.5">
           <button
             type="button"
             autoFocus
             onClick={() => deleteDialogRef.current?.close()}
-            className="inline-flex h-10 cursor-pointer items-center rounded-control px-4 font-medium transition-[color,background-color] hover:bg-sidebar-hover active:bg-sidebar-active"
+            className="button-soft"
           >
             취소
           </button>
           <button
             type="button"
             onClick={handleConfirmDelete}
-            className="button-primary"
+            className="button-danger"
           >
             삭제
           </button>

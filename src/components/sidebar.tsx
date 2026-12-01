@@ -6,11 +6,32 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { Ellipsis, Pencil, SquarePen, Trash2 } from "lucide-react";
-import { Logo } from "@/components/logo";
+import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import type { Conversation } from "@/lib/conversation-storage";
 
 const TITLE_INPUT_MAX_LENGTH = 100;
+
+// 대화 카드 앞의 색 점. 목록 순서가 바뀌어도 같은 대화는 같은 색이 되도록 id로 고른다.
+const DOT_COLORS = [
+  "bg-soda",
+  "bg-coral",
+  "bg-mint-deep",
+  "bg-peach",
+  "bg-lilac",
+];
+function getDotColor(id: string) {
+  let sum = 0;
+  for (const char of id) sum += char.charCodeAt(0);
+  return DOT_COLORS[sum % DOT_COLORS.length];
+}
+
+// 수정일: 오늘이면 "오늘", 아니면 "12월 2일"
+function formatDate(timestamp: number) {
+  const date = new Date(timestamp);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return "오늘";
+  return `${date.getMonth() + 1}월 ${date.getDate()}일`;
+}
 
 type SidebarProps = {
   conversations: Conversation[];
@@ -21,12 +42,11 @@ type SidebarProps = {
   onNewChat: () => void;
   onRenameConversation: (id: string, title: string) => void;
   onRequestDelete: (id: string) => void;
-  /** 브랜드 영역 오른쪽에 둘 버튼 (모바일 Drawer의 닫기 버튼 등) */
+  /** 시트 제목 오른쪽에 둘 버튼 (닫기 버튼) */
   headerAction?: ReactNode;
 };
 
-// 데스크톱 사이드바와 모바일 Drawer에서 같은 내용을 사용한다.
-// 두 곳에 동시에 렌더링되므로 id는 useId로 생성해 중복을 피한다.
+// 대화 목록 시트의 내용. id는 useId로 생성한다.
 export function Sidebar({
   conversations,
   isLoaded,
@@ -114,42 +134,35 @@ export function Sidebar({
   };
 
   return (
-    <div ref={rootRef} className="flex h-full flex-col bg-sidebar">
-      <div className="flex h-header shrink-0 items-center justify-between pr-2 pl-5">
-        <Logo />
+    <div ref={rootRef} className="flex h-full flex-col gap-3.5 px-4 py-4.5">
+      <div className="flex items-center justify-between">
+        <h2 id={historyHeadingId} className="font-display text-[22px]">
+          토키와의 대화
+        </h2>
         {headerAction}
       </div>
 
-      <div className="shrink-0 px-3 pt-1 pb-4">
-        <button
-          type="button"
-          className="button-primary w-full"
-          onClick={onNewChat}
-        >
-          <SquarePen className="size-4" aria-hidden="true" />새 채팅
-        </button>
-      </div>
+      <button
+        type="button"
+        className="button-primary w-full"
+        onClick={onNewChat}
+      >
+        새 대화 시작하기
+      </button>
 
       <nav
         aria-labelledby={historyHeadingId}
-        className="min-h-0 flex-1 overflow-y-auto px-3 pb-4"
+        className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pt-1 pb-2"
       >
-        <h2
-          id={historyHeadingId}
-          className="px-3 pb-2 text-xs font-medium text-sidebar-muted"
-        >
-          최근 대화
-        </h2>
-
         {isLoaded && conversations.length === 0 && (
-          <p className="px-3 py-2 text-sm text-sidebar-muted">
+          <p className="rounded-[20px] bg-surface/60 px-4 py-3 text-sm text-muted">
             아직 대화가 없어요.
           </p>
         )}
 
-        <ul className="flex flex-col gap-0.5">
+        <ul className="flex flex-col gap-2.5">
           {conversations.map((conversation) => {
-            const { id, title } = conversation;
+            const { id, title, updatedAt } = conversation;
             const isSelected = id === selectedConversationId;
             const isMenuOpen = id === openMenuId;
             const menuId = `${baseId}-menu-${id}`;
@@ -173,44 +186,54 @@ export function Sidebar({
                       }
                       finishEditing(id, true);
                     }}
-                    className="w-full rounded-control bg-surface px-3 py-2 text-sm text-foreground"
+                    className="w-full rounded-[20px] border-2 border-soda bg-surface px-3.5 py-3 text-[14.5px] text-foreground shadow-clay-sm"
                   />
                 </li>
               );
             }
 
             return (
-              <li key={id} className="group relative">
-                <button
-                  type="button"
-                  data-conversation-id={id}
-                  aria-current={isSelected ? "true" : undefined}
-                  title={title}
-                  onClick={() => onSelectConversation(id)}
-                  className={`relative flex w-full cursor-pointer items-center rounded-control py-2 pr-10 pl-3 text-left text-sm transition-[color,background-color] ${
-                    isSelected
-                      ? "bg-sidebar-active font-semibold before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-full before:bg-primary"
-                      : "hover:bg-sidebar-hover"
-                  }`}
-                >
-                  <span className="truncate">{title}</span>
-                </button>
-                {/* 마우스 환경에서는 hover·초점 시 표시하고, 터치 환경에서는 항상 표시한다. */}
-                <button
-                  type="button"
-                  data-menu-trigger={id}
-                  aria-label={`"${title}" 대화 더보기`}
-                  aria-expanded={isMenuOpen}
-                  aria-controls={isMenuOpen ? menuId : undefined}
-                  onClick={() => setOpenMenuId(isMenuOpen ? null : id)}
-                  className={`absolute top-1 right-1 inline-flex size-7 cursor-pointer items-center justify-center rounded-control text-sidebar-muted transition-[color,background-color] hover:bg-sidebar-active hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100 ${
-                    isSelected
-                      ? ""
-                      : "pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100"
-                  }`}
-                >
-                  <Ellipsis className="size-4" aria-hidden="true" />
-                </button>
+              <li key={id}>
+                <div className="relative">
+                  <button
+                    type="button"
+                    data-conversation-id={id}
+                    aria-current={isSelected ? "true" : undefined}
+                    title={title}
+                    onClick={() => onSelectConversation(id)}
+                    className={`flex w-full squish items-center gap-3 rounded-[20px] border-2 bg-surface py-2.5 pr-12 pl-3.5 text-left shadow-clay-sm ${
+                      isSelected ? "border-soda" : "border-transparent"
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`size-3.5 shrink-0 rounded-[6px] ${getDotColor(id)}`}
+                    />
+                    <span className="min-w-0">
+                      <span className="block truncate text-[14.5px] font-semibold">
+                        {title}
+                      </span>
+                      <span className="block text-[12.5px] text-muted">
+                        {formatDate(updatedAt)}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    data-menu-trigger={id}
+                    aria-label={`"${title}" 대화 더보기`}
+                    aria-expanded={isMenuOpen}
+                    aria-controls={isMenuOpen ? menuId : undefined}
+                    onClick={() => setOpenMenuId(isMenuOpen ? null : id)}
+                    className="absolute top-1/2 right-2 inline-grid size-[34px] -translate-y-1/2 cursor-pointer place-items-center rounded-xl text-muted transition-[color,background-color] hover:bg-background hover:text-foreground aria-expanded:bg-background"
+                  >
+                    <Ellipsis
+                      className="size-[18px]"
+                      strokeWidth={2.6}
+                      aria-hidden="true"
+                    />
+                  </button>
+                </div>
 
                 {isMenuOpen && (
                   <div
@@ -218,20 +241,24 @@ export function Sidebar({
                     data-menu-for={id}
                     onKeyDown={(event) => {
                       if (event.key === "Escape") {
-                        // 모바일 Drawer(dialog)가 함께 닫히지 않도록 메뉴만 닫는다.
+                        // 시트(dialog)가 함께 닫히지 않도록 메뉴만 닫는다.
                         event.preventDefault();
                         event.stopPropagation();
                         closeMenu(id);
                       }
                     }}
-                    className="mt-1 mb-2 flex flex-col gap-0.5 rounded-control bg-surface p-1"
+                    className="mt-2 flex flex-col gap-0.5 rounded-[18px] bg-surface p-1.5 shadow-clay-sm"
                   >
                     <button
                       type="button"
                       onClick={() => startEditing(conversation)}
-                      className="flex cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-left text-sm transition-[color,background-color] hover:bg-sidebar-hover"
+                      className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium transition-[color,background-color] hover:bg-background"
                     >
-                      <Pencil className="size-4" aria-hidden="true" />
+                      <Pencil
+                        className="size-4"
+                        strokeWidth={2.4}
+                        aria-hidden="true"
+                      />
                       제목 수정
                     </button>
                     <button
@@ -240,9 +267,13 @@ export function Sidebar({
                         setOpenMenuId(null);
                         onRequestDelete(id);
                       }}
-                      className="flex cursor-pointer items-center gap-2 rounded-control px-3 py-2 text-left text-sm transition-[color,background-color] hover:bg-sidebar-hover"
+                      className="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-left text-sm font-medium text-coral-deep transition-[color,background-color] hover:bg-background"
                     >
-                      <Trash2 className="size-4" aria-hidden="true" />
+                      <Trash2
+                        className="size-4"
+                        strokeWidth={2.4}
+                        aria-hidden="true"
+                      />
                       삭제
                     </button>
                   </div>
@@ -253,7 +284,7 @@ export function Sidebar({
         </ul>
       </nav>
 
-      <p className="shrink-0 px-5 pb-4 text-xs text-sidebar-muted">
+      <p className="text-center text-[12.5px] text-muted">
         대화 내역은 현재 브라우저에 저장돼요.
       </p>
     </div>

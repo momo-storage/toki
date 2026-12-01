@@ -14,12 +14,21 @@ type CopyButtonProps = {
   text: string;
   /** 버튼의 접근 가능한 이름 (예: "응답 복사", "코드 복사") */
   label: string;
-  /** true면 아이콘 옆에 "복사" 텍스트를 항상 표시한다. */
-  showText?: boolean;
+  /** action: 응답 아래 흰 알약 버튼 / code: 코드 블록(네이비) 안의 버튼 */
+  variant?: "action" | "code";
 };
 
-// AI 응답 복사와 코드 블록 복사에 함께 사용한다.
-export function CopyButton({ text, label, showText = false }: CopyButtonProps) {
+const VARIANT_CLASS = {
+  action: "button-mini",
+  code: "squish inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-code-chip px-3 text-[13px] font-semibold text-code-text",
+} as const;
+
+// AI 응답 복사와 코드 블록 복사에 함께 사용한다. 아이콘 옆에 "복사" 텍스트를 함께 표시한다.
+export function CopyButton({
+  text,
+  label,
+  variant = "action",
+}: CopyButtonProps) {
   const [state, setState] = useState<CopyState>("idle");
 
   useEffect(() => {
@@ -39,18 +48,17 @@ export function CopyButton({ text, label, showText = false }: CopyButtonProps) {
   };
 
   const Icon = state === "copied" ? Check : state === "failed" ? X : Copy;
-  const visibleText =
-    state === "idle" ? (showText ? "복사" : null) : FEEDBACK[state];
+  const visibleText = state === "idle" ? "복사" : FEEDBACK[state];
 
   return (
     <button
       type="button"
       onClick={handleCopy}
       aria-label={label}
-      className="inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-control px-2 text-xs text-muted transition-[color,background-color] hover:bg-sidebar-hover hover:text-foreground active:bg-sidebar-active"
+      className={VARIANT_CLASS[variant]}
     >
-      <Icon className="size-4" aria-hidden="true" />
-      {visibleText && <span aria-hidden="true">{visibleText}</span>}
+      <Icon className="size-[15px]" strokeWidth={2.4} aria-hidden="true" />
+      <span aria-hidden="true">{visibleText}</span>
       {/* 복사 결과는 스크린 리더에도 안내한다. */}
       <span role="status" className="sr-only">
         {state === "idle" ? "" : FEEDBACK[state]}

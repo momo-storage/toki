@@ -74,7 +74,7 @@ export function ChatInput({
         submit();
       }}
     >
-      <div className="flex items-end gap-2 rounded-panel border border-border bg-surface p-2 pl-4 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-primary">
+      <div className="flex items-end gap-2 rounded-composer bg-surface py-2 pr-2 pl-5.5 shadow-clay transition-shadow focus-within:shadow-[0_6px_0_var(--color-soda-soft),0_10px_24px_rgb(108_140_255/0.15)] has-[textarea:focus-visible]:outline-3 has-[textarea:focus-visible]:outline-offset-3 has-[textarea:focus-visible]:outline-soda">
         <label htmlFor={textareaId} className="sr-only">
           메시지 입력
         </label>
@@ -86,8 +86,8 @@ export function ChatInput({
           onKeyDown={handleKeyDown}
           rows={1}
           maxLength={MAX_MESSAGE_LENGTH}
-          placeholder="무엇이든 물어보세요."
-          className="max-h-48 min-h-10 flex-1 resize-none overflow-y-auto bg-transparent py-2 leading-6 text-foreground placeholder:text-muted focus-visible:outline-none"
+          placeholder="토키에게 말을 걸어 보세요"
+          className="max-h-48 min-h-12 flex-1 resize-none overflow-y-auto bg-transparent py-3 leading-6 text-foreground placeholder:text-placeholder focus-visible:outline-none"
         />
         {/* 전송·중지를 같은 버튼 요소로 전환해 키보드 초점이 사라지지 않도록 한다. */}
         <button
@@ -95,16 +95,20 @@ export function ChatInput({
           onClick={isResponding ? onStop : undefined}
           disabled={!isResponding && !canSubmit}
           aria-label={isResponding ? "응답 중지" : "메시지 보내기"}
-          className="button-primary size-10 shrink-0 px-0"
+          className="grid size-[50px] shrink-0 squish place-items-center rounded-full bg-soda text-white shadow-soda enabled:active:shadow-none disabled:cursor-not-allowed disabled:bg-soda-soft disabled:shadow-none"
         >
           {isResponding ? (
-            <Square className="size-4 fill-current" aria-hidden="true" />
+            <Square className="size-5 fill-current" aria-hidden="true" />
           ) : (
-            <ArrowUp className="size-5" aria-hidden="true" />
+            <ArrowUp
+              className="size-[22px]"
+              strokeWidth={3}
+              aria-hidden="true"
+            />
           )}
         </button>
       </div>
-      <p className="mt-2 px-1 text-xs text-pretty break-keep text-muted">
+      <p className="mx-2 mt-3 text-center text-[12.5px] leading-normal text-balance break-keep text-muted">
         메시지는 Google Gemini API로 전송되며, 서비스 개선에 사용될 수 있어요.
         개인정보 및 민감정보는 입력하지 마세요. AI 답변은 정확하지 않을 수
         있어요.
