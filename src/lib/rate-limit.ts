@@ -1,6 +1,6 @@
 // 메모리 기반 API 요청 제한 (외부 저장소 없음)
 // 주의: 서버리스 환경에서는 인스턴스마다 따로 계산되고, 새 인스턴스가 시작되면 초기화된다.
-// 전역적으로 정확한 제한이 아니므로 배포 시 Vercel WAF Rate Limiting과 함께 사용한다. (CLAUDE.md 13장)
+// 전역적으로 정확한 제한이 아니므로 배포 시 Vercel WAF Rate Limiting과 함께 사용한다.
 
 /** IP별 요청 제한 기간 */
 export const RATE_LIMIT_WINDOW_MS = 60_000;

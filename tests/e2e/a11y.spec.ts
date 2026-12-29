@@ -9,7 +9,7 @@ import {
   waitForReady,
 } from "./support/chat-mock";
 
-// 기본 웹 접근성 (CLAUDE.md 기준). 명도 대비·스크린 리더 검증은 범위에서 제외한다.
+// 기본 웹 접근성. 명도 대비·스크린 리더 검증은 범위에서 제외한다.
 test.describe("기본 웹 접근성", () => {
   test("시맨틱 구조와 접근 가능한 이름", async ({ chatPage: page }) => {
     await openApp(page);
